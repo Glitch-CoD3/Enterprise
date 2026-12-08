@@ -29,7 +29,7 @@ export default function Navbar() {
       <div className="announcement">
         <span>Delivery charges shown at checkout</span>
         <span className="announcement__desktop">A little something for your everyday.</span>
-        <Link to="/shop">Explore the new collection <ArrowRight size={13} /></Link>
+        <Link to="/shop">Explore the new collection <ArrowRight size={11} /></Link>
       </div>
       <header className={`site-header${hasScrolled ? ' site-header--scrolled' : ''}`}>
         <button
