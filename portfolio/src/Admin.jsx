@@ -28,7 +28,6 @@ export default function Admin() {
     signingOut,
     signOut,
     refreshInquiries,
-    sendInquiryReply,
   } = workspace
   const analytics = useMemo(() => summarizeViews(content?.analytics || []), [content?.analytics])
 
@@ -129,7 +128,6 @@ export default function Admin() {
                 messages={content.messages || []}
                 error={inquiryError}
                 onRefresh={refreshInquiries}
-                onReply={sendInquiryReply}
               />
             </div>
           ) : content && (

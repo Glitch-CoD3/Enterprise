@@ -25,23 +25,17 @@ function formatProfileVisits(count) {
 function PortfolioSite() {
   const { portfolio, publicViewCount, error } = usePortfolioData()
   const {
-    ticketToken,
-    inquiry,
-    inquiryLoading,
     inquiryBusy,
     inquiryError,
     inquiryNotice,
+    sent,
     questionName,
     setQuestionName,
     questionEmail,
     setQuestionEmail,
     questionBody,
     setQuestionBody,
-    ticketLookup,
-    setTicketLookup,
     sendQuestion,
-    copyTicket,
-    openTicket,
     startNewQuestion,
   } = usePortfolioInquiry()
 
@@ -209,36 +203,17 @@ function PortfolioSite() {
 
           <section className="content-section inquiry-section" id="ask" data-reveal>
             <div className="section-heading"><span>05</span><h2>Ask a question</h2></div>
-            <p className="section-copy">Send a question and check back here for a reply. Conversations are private to your ticket and automatically deleted after 7 days.</p>
+            <p className="section-copy">Have a question? Send a short message and I’ll reply to your email.</p>
             <div className="inquiry-panel">
-              {inquiryLoading && !inquiry ? (
-                <p className="inquiry-status">Loading your private question ticket…</p>
-              ) : inquiry ? (
-                <div className="inquiry-thread">
-                  <div className="inquiry-thread-heading">
-                    <div><strong>Conversation</strong><span>Replies are checked automatically every 30 seconds.</span></div>
-                    <small>Expires {new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(inquiry.expires_at))}</small>
-                  </div>
-                  <div className="inquiry-messages" aria-live="polite">
-                    {inquiry.messages.map((message) => (
-                      <article className={`inquiry-message ${message.sender}`} key={message.id}>
-                        <div className="inquiry-message-meta">
-                          <strong>{message.sender === 'admin' ? profile.full_name : 'You'}</strong>
-                          <time dateTime={message.created_at}>{new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(message.created_at))}</time>
-                        </div>
-                        <p>{message.body}</p>
-                      </article>
-                    ))}
-                  </div>
-                  <div className="inquiry-ticket">
-                    <div><span>Private ticket</span><code>{ticketToken}</code></div>
-                    <button className="ticket-button" type="button" onClick={copyTicket}>Copy</button>
-                    <button className="ticket-button" type="button" onClick={startNewQuestion}>Ask another</button>
-                  </div>
+              {sent ? (
+                <div className="inquiry-success">
+                  <p className="inquiry-status" role="status">{inquiryNotice || 'Thanks! Your question was sent. I’ll reply to your email.'}</p>
+                  <button className="inquiry-submit" type="button" onClick={startNewQuestion}>
+                    Ask another question <span aria-hidden="true">↗</span>
+                  </button>
                 </div>
               ) : (
                 <form className="inquiry-form" onSubmit={sendQuestion}>
-                  {inquiryNotice && <p className="inquiry-status" role="status">{inquiryNotice}</p>}
                   {inquiryError && <p className="inquiry-error" role="alert">{inquiryError}</p>}
                   <div className="inquiry-fields">
                     <label>Name
@@ -248,24 +223,17 @@ function PortfolioSite() {
                       <input type="email" autoComplete="email" maxLength={254} value={questionEmail} onChange={(event) => setQuestionEmail(event.target.value)} required />
                     </label>
                     <label className="inquiry-question">Your question
-                      <textarea rows={5} maxLength={4000} value={questionBody} onChange={(event) => setQuestionBody(event.target.value)} required />
+                      <textarea rows={5} maxLength={4000} value={questionBody} onChange={(event) => setQuestionBody(event.target.value)} placeholder="Write your question here…" required />
                     </label>
                   </div>
-                  <div className="inquiry-lookup">
-                    <label htmlFor="ticket-lookup">Already have a private ticket?</label>
-                    <div>
-                      <input id="ticket-lookup" type="text" autoComplete="off" maxLength={43} value={ticketLookup} onChange={(event) => setTicketLookup(event.target.value)} placeholder="Paste your 43-character ticket" />
-                      <button className="ticket-button" type="button" onClick={openTicket} disabled={inquiryLoading}>Open ticket</button>
-                    </div>
-                  </div>
                   <div className="inquiry-form-footer">
-                    <p>Your reply appears in this conversation; no email notification is sent. Save the private ticket to check from another browser.</p>
-                    <button className="inquiry-submit" type="submit" disabled={inquiryBusy}>{inquiryBusy ? 'Sending…' : 'Send question'} <span aria-hidden="true">↗</span></button>
+                    <p>I’ll get back to you by email.</p>
+                    <button className="inquiry-submit" type="submit" disabled={inquiryBusy}>
+                      {inquiryBusy ? 'Sending…' : 'Send question'} <span aria-hidden="true">↗</span>
+                    </button>
                   </div>
                 </form>
               )}
-              {inquiryError && inquiry && <p className="inquiry-error" role="alert">{inquiryError}</p>}
-              {inquiryNotice && inquiry && <p className="inquiry-status" role="status">{inquiryNotice}</p>}
             </div>
           </section>
 

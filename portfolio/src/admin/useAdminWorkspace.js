@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
   fetchAdminInquiries,
-  replyToPortfolioInquiry,
   requireSupabase,
   supabase,
   supabaseSetupMessage,
@@ -180,24 +179,6 @@ export default function useAdminWorkspace() {
     }
   }
 
-  async function sendInquiryReply(inquiryId, body) {
-    const messageId = await replyToPortfolioInquiry(inquiryId, body)
-    setContent((previous) => ({
-      ...previous,
-      messages: [
-        ...previous.messages,
-        {
-          id: messageId,
-          inquiry_id: inquiryId,
-          sender: 'admin',
-          body: body.trim(),
-          created_at: new Date().toISOString(),
-        },
-      ],
-    }))
-    setNotice('Reply sent. The visitor can see it from their private ticket.')
-  }
-
   return {
     session,
     sessionReady,
@@ -215,6 +196,5 @@ export default function useAdminWorkspace() {
     signingOut,
     signOut,
     refreshInquiries,
-    sendInquiryReply,
   }
 }
