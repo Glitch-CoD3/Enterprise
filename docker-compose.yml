@@ -3,13 +3,12 @@ services:
     build:
       context: ./shop
       dockerfile: Dockerfile
-      args:
-        BASE_URL: ${BASE_URL}
-        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
-        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}
 
     env_file:
         - ./shop/.env
+
+    environment:
+      RAG_API_PROXY_TARGET: http://rag-system:3001
 
     container_name: store
 
@@ -37,7 +36,22 @@ services:
       - "80"
 
     restart: unless-stopped
+  
+  rag-system:
+    build:
+      context: ./RagSystem
+      dockerfile: Dockerfile
 
+    env_file:
+      - ./RagSystem/.env
+
+    environment:
+      PORT: "3001"
+
+    ports:
+      - "3001:3001"
+
+    restart: unless-stopped
   nginx:
     image: nginx:alpine
 
@@ -53,5 +67,6 @@ services:
     depends_on:
       - shop
       - portfolio
+      - rag-system
 
     restart: unless-stopped

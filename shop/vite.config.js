@@ -14,7 +14,7 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '/api/rag': {
-        target: 'http://localhost:3001',
+        target: process.env.RAG_API_PROXY_TARGET || 'http://localhost:3001',
         changeOrigin: true,
         rewrite: () => '/assistent',
       },
