@@ -6,6 +6,7 @@ import {
   supabase,
   supabaseSetupMessage,
 } from '../lib/supabase.js'
+import { defaultFeedSettings } from './config.js'
 
 export default function useAdminWorkspace() {
   const [session, setSession] = useState(null)
@@ -16,6 +17,7 @@ export default function useAdminWorkspace() {
   const [accessError, setAccessError] = useState('')
   const [analyticsError, setAnalyticsError] = useState('')
   const [inquiryError, setInquiryError] = useState('')
+  const [feedError, setFeedError] = useState('')
   const [notice, setNotice] = useState('')
   const [signingOut, setSigningOut] = useState(false)
 
@@ -64,6 +66,7 @@ export default function useAdminWorkspace() {
     setAccessError('')
     setAnalyticsError('')
     setInquiryError('')
+    setFeedError('')
 
     async function loadAdminContent() {
       try {
@@ -76,7 +79,7 @@ export default function useAdminWorkspace() {
           return
         }
 
-        const [profile, settings, projects, skills, education, socials, analytics] = await Promise.all([
+        const [profile, settings, projects, skills, education, socials, analytics, feedSettings] = await Promise.all([
           client.from('portfolio_profile').select('*').eq('id', 1).single(),
           client.from('portfolio_site_settings').select('*').eq('id', 1).single(),
           client.from('portfolio_projects').select('*').order('sort_order'),
@@ -84,6 +87,7 @@ export default function useAdminWorkspace() {
           client.from('portfolio_education').select('*').order('sort_order'),
           client.from('portfolio_social_links').select('*').order('sort_order'),
           client.from('portfolio_analytics_daily').select('viewed_on,page_views').order('viewed_on'),
+          client.from('portfolio_feed_settings').select('*').eq('id', 1).maybeSingle(),
         ])
         const failedQuery = [profile, settings, projects, skills, education, socials].find((result) => result.error)
         if (failedQuery) throw failedQuery.error
@@ -96,10 +100,16 @@ export default function useAdminWorkspace() {
           inboxError = loadInboxError.message || 'Could not load visitor questions.'
         }
 
+        const feedMissing = Boolean(feedSettings.error)
+        const feedData = feedMissing
+          ? { ...defaultFeedSettings }
+          : { ...defaultFeedSettings, ...(feedSettings.data || {}) }
+
         if (active) {
           setContent({
             profile: profile.data,
             site: settings.data,
+            feed: feedData,
             projects: projects.data,
             skills: skills.data,
             education: education.data,
@@ -109,6 +119,9 @@ export default function useAdminWorkspace() {
           })
           setAnalyticsError(analytics.error?.message || '')
           setInquiryError(inboxError)
+          setFeedError(feedMissing
+            ? `Apply portfolio/supabase/migrations/20261208030000_portfolio_feed_settings.sql in Supabase to enable feed page settings. ${feedSettings.error.message || ''}`
+            : '')
           setAccessState('admin')
         }
       } catch (loadError) {
@@ -177,6 +190,7 @@ export default function useAdminWorkspace() {
     accessError,
     analyticsError,
     inquiryError,
+    feedError,
     notice,
     setNotice,
     signingOut,

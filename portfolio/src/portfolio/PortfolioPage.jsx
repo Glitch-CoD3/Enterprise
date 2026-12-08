@@ -2,10 +2,11 @@ import '../App.css'
 import SiteNavigation from '../components/SiteNavigation.jsx'
 import InlineMarkdown from './components/InlineMarkdown.jsx'
 import SkillBadge from './components/SkillBadge.jsx'
-import { getWhatsAppUrl, groupSkillsByCategory, parseAboutContent } from './content.js'
+import { groupSkillsByCategory, parseAboutContent } from './content.js'
 import { sitePath } from '../lib/sitePath.js'
 import usePortfolioData from './usePortfolioData.js'
 import usePortfolioInquiry from './usePortfolioInquiry.js'
+import useRevealOnScroll from './hooks/useRevealOnScroll.js'
 
 const visitCountFormatter = new Intl.NumberFormat()
 const compactVisitCountFormatter = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 })
@@ -44,6 +45,8 @@ function PortfolioSite() {
     startNewQuestion,
   } = usePortfolioInquiry()
 
+  useRevealOnScroll(Boolean(portfolio) && !error)
+
   if (error) {
     const migrationMissing = /schema cache|does not exist|not find the table/i.test(error)
     return (
@@ -68,34 +71,26 @@ function PortfolioSite() {
   const aboutContent = parseAboutContent(profile.about)
   const aboutHeading = aboutContent.heading || settings.about_heading
   const pageStyle = { '--accent': settings.accent_color || '#3158c8' }
-  const whatsappUrl = getWhatsAppUrl(profile.phone || '', profile.location || '')
   const skillGroups = groupSkillsByCategory(skills)
 
   return (
     <main className="portfolio-page" style={pageStyle}>
-      <header className="site-header">
+      <header className="site-header site-header-animate">
         <a className="wordmark" href="#home" aria-label="Home">{settings.site_title || profile.full_name}</a>
         <SiteNavigation links={[
           { label: aboutHeading, href: '#about' },
           { label: settings.skills_heading, href: '#skills' },
           { label: settings.education_heading, href: '#experience' },
           { label: settings.projects_heading, href: '#work' },
-          { label: 'Feed', href: sitePath('feed'), className: 'feed-nav-link' },
           { label: 'Ask a question', href: '#ask' },
         ]} />
-        <a
-          className="header-contact"
-          href={whatsappUrl || `mailto:${profile.email}`}
-          aria-label={whatsappUrl ? 'Start a WhatsApp conversation' : undefined}
-          target={whatsappUrl ? '_blank' : undefined}
-          rel={whatsappUrl ? 'noreferrer' : undefined}
-        >
-          Let&apos;s talk <span aria-hidden="true">↗</span>
+        <a className="header-contact" href={sitePath('feed')}>
+          Feed <span aria-hidden="true">↗</span>
         </a>
       </header>
 
       <div className="portfolio-layout" id="home">
-        <aside className="profile-panel">
+        <aside className="profile-panel profile-panel-animate">
           <div className="profile-image-wrap">
             {profile.avatar_url
               ? <img className="profile-image" src={profile.avatar_url} alt={profile.full_name} />
@@ -105,6 +100,11 @@ function PortfolioSite() {
           <p className="profile-kicker">{profile.availability || 'Available for opportunities'}</p>
           <h1>{profile.full_name}</h1>
           <p className="profile-role">{profile.role}</p>
+          {profile.resume_url && (
+            <a className="resume-link" href={profile.resume_url} target="_blank" rel="noreferrer">
+              View résumé <span aria-hidden="true">↗</span>
+            </a>
+          )}
 
           <div className="profile-divider" />
           <dl className="contact-details">
@@ -121,7 +121,6 @@ function PortfolioSite() {
               ))}
             </div>
           )}
-          {profile.resume_url && <a className="resume-link" href={profile.resume_url} target="_blank" rel="noreferrer">View résumé <span aria-hidden="true">↗</span></a>}
           {publicViewCount !== null && (
             <div className="public-view-count" aria-label={`${new Intl.NumberFormat().format(publicViewCount)} profile visits`}>
               <span>Profile visits</span>
@@ -131,45 +130,53 @@ function PortfolioSite() {
         </aside>
 
         <div className="content-panel">
-          <section className="hero-section">
+          <section className="hero-section hero-section-animate">
             <span className="eyebrow"><span className="eyebrow-mark" /> {settings.tagline}</span>
             <h2>{settings.hero_title}<br /><span>{settings.hero_subtitle}</span></h2>
             <p>{profile.role}{profile.location ? ` · Based in ${profile.location}` : ''}</p>
             <a className="text-link" href="#work">Explore selected work <span aria-hidden="true">↓</span></a>
           </section>
 
-          <section className="content-section" id="about">
+          <section className="content-section" id="about" data-reveal>
             <div className="section-heading"><span>01</span><h2><InlineMarkdown>{aboutHeading}</InlineMarkdown></h2></div>
             {aboutContent.blocks.map((block, index) => {
+              const delayStyle = { '--reveal-delay': `${120 + Math.min(index, 6) * 70}ms` }
               if (block.type === 'list') {
-                return <ul className="about-list" key={`list-${index}`}>{block.items.map((item, itemIndex) => <li key={itemIndex}><InlineMarkdown>{item}</InlineMarkdown></li>)}</ul>
+                return <ul className="about-list" style={delayStyle} key={`list-${index}`}>{block.items.map((item, itemIndex) => <li key={itemIndex}><InlineMarkdown>{item}</InlineMarkdown></li>)}</ul>
               }
               if (block.type === 'heading') {
-                return <h3 className="about-subheading" key={`heading-${index}`}><InlineMarkdown>{block.text}</InlineMarkdown></h3>
+                return <h3 className="about-subheading" style={delayStyle} key={`heading-${index}`}><InlineMarkdown>{block.text}</InlineMarkdown></h3>
               }
-              return <p className="section-copy" key={`paragraph-${index}`}><InlineMarkdown>{block.text}</InlineMarkdown></p>
+              return <p className="section-copy" style={delayStyle} key={`paragraph-${index}`}><InlineMarkdown>{block.text}</InlineMarkdown></p>
             })}
           </section>
 
-          <section className="content-section" id="skills">
+          <section className="content-section" id="skills" data-reveal>
             <div className="section-heading"><span>02</span><h2>{settings.skills_heading}</h2></div>
             {skills.length ? (
               <div className="skill-groups">
                 {skillGroups.map((group, groupIndex) => (
                   <div className="skill-list" key={`${group.category}-${groupIndex}`}>
-                    {group.skills.map((skill) => <SkillBadge key={skill.id} skill={skill} />)}
+                    {group.skills.map((skill, skillIndex) => (
+                      <SkillBadge
+                        key={skill.id}
+                        skill={skill}
+                        className="reveal-item"
+                        style={{ '--reveal-delay': `${Math.min(skillIndex, 10) * 40}ms` }}
+                      />
+                    ))}
                   </div>
                 ))}
               </div>
             ) : <p className="empty-copy">Skills will be added soon.</p>}
           </section>
 
-          <section className="content-section" id="experience">
+          <section className="content-section" id="experience" data-reveal>
             <div className="section-heading"><span>03</span><h2>{settings.education_heading}</h2></div>
             {education.length ? (
               <div className="education-list">
-                {education.map((item) => (
-                  <article className="education-item" key={item.id}>
+                {education.map((item, index) => (
+                  <article className="education-item reveal-item" style={{ '--reveal-delay': `${Math.min(index, 6) * 70}ms` }} key={item.id}>
                     <span className="education-period">{item.period}</span>
                     <div><h3>{item.qualification}</h3><p className="education-institution">{item.institution}</p><p>{item.description}</p></div>
                   </article>
@@ -178,12 +185,12 @@ function PortfolioSite() {
             ) : <p className="empty-copy">Education details will be added soon.</p>}
           </section>
 
-          <section className="content-section work-section" id="work">
+          <section className="content-section work-section" id="work" data-reveal>
             <div className="section-heading"><span>04</span><h2>{settings.projects_heading}</h2></div>
             {projects.length ? (
               <div className="project-grid">
-                {projects.map((project) => (
-                  <article className="project-card" key={project.id}>
+                {projects.map((project, index) => (
+                  <article className="project-card reveal-item" style={{ '--reveal-delay': `${Math.min(index, 5) * 80}ms` }} key={project.id}>
                     {project.image_url
                       ? <img className="project-image" src={project.image_url} alt="" loading="lazy" />
                       : <div className="project-image project-image-placeholder" aria-hidden="true">Portfolio</div>}
@@ -200,7 +207,7 @@ function PortfolioSite() {
             ) : <p className="empty-copy">Projects will be added soon.</p>}
           </section>
 
-          <section className="content-section inquiry-section" id="ask">
+          <section className="content-section inquiry-section" id="ask" data-reveal>
             <div className="section-heading"><span>05</span><h2>Ask a question</h2></div>
             <p className="section-copy">Send a question and check back here for a reply. Conversations are private to your ticket and automatically deleted after 7 days.</p>
             <div className="inquiry-panel">

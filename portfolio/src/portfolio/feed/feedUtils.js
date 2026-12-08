@@ -5,6 +5,18 @@ export const categories = [
   { id: 'clip', label: 'Short clips' },
 ]
 
+export const defaultFeedSettings = {
+  brand_subtitle: 'Learning journal',
+  browse_label: 'Browse posts',
+  intro_eyebrow: 'Notes, builds & little discoveries',
+  intro_title: 'A life in',
+  intro_title_accent: 'progress.',
+  intro_body: 'Things I’m learning, making, and noticing along the way.',
+  sidebar_bio: 'A collection of what I’m learning and creating every day.',
+  sidebar_note: 'Small steps add up. This is where I keep track of mine.',
+  post_footer: 'Shared from the learning journal',
+}
+
 export const categoryLabels = Object.fromEntries(
   categories.filter(({ id }) => id !== 'all').map(({ id, label }) => [id, label]),
 )

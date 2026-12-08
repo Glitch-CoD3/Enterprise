@@ -1,5 +1,9 @@
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { feedPostPath } from '../../../lib/sitePath.js'
 import { categoryLabels, getVideoEmbed, safeHttpUrl, formatDate } from '../feedUtils.js'
 import FeedAvatar from './FeedAvatar.jsx'
+import FeedComments from './FeedComments.jsx'
 
 const categoryStyles = {
   learning: 'bg-[#202a41] text-[#c3cee6]',
@@ -8,13 +12,247 @@ const categoryStyles = {
   photo: 'bg-[#2c2534] text-[#c5b4df]',
 }
 
-export default function FeedPost({ post, name, avatarUrl, isAdmin, busy, onDelete }) {
-  const imageUrl = post.media_type === 'image' ? safeHttpUrl(post.media_url) : ''
+const editControl = 'w-full rounded-lg border border-[#344139] bg-[#111613] px-[11px] py-2.5 text-[11px] text-[#edf2ed] outline-none placeholder:text-[#748178] focus:border-[#9ab2ff] focus:ring-[3px] focus:ring-[#9ab2ff]/[.12]'
+
+export default function FeedPost({
+  post,
+  name,
+  avatarUrl,
+  isAdmin,
+  busy,
+  session,
+  comments,
+  commentBusy,
+  detail = false,
+  postFooter = 'Shared from the learning journal',
+  onUpdate,
+  onDelete,
+  onAddComment,
+  onReply,
+  onDeleteComment,
+}) {
+  const [expanded, setExpanded] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const [title, setTitle] = useState(post.title)
+  const [body, setBody] = useState(post.body)
+  const [category, setCategory] = useState(post.category)
+  const [addedImages, setAddedImages] = useState([])
+  const [removedImageIndexes, setRemovedImageIndexes] = useState([])
+  const [editError, setEditError] = useState('')
+  const [viewerIndex, setViewerIndex] = useState(null)
+  const [viewerOpen, setViewerOpen] = useState(false)
+  const [viewerClosing, setViewerClosing] = useState(false)
+  const imageUrls = post.media_type === 'image'
+    ? (post.media_urls?.length ? post.media_urls : [post.media_url]).map(safeHttpUrl).filter(Boolean)
+    : []
   const mediaUrl = post.media_type === 'video' ? safeHttpUrl(post.media_url) : ''
   const video = mediaUrl ? getVideoEmbed(mediaUrl) : null
+  const canExpand = post.body.length > 240
+  function openDetail() {
+    if (detail || editing) return
+    window.location.href = feedPostPath(post.id)
+  }
+
+  function openViewer(index) {
+    setViewerClosing(false)
+    setViewerIndex(index)
+    setViewerOpen(true)
+  }
+
+  function closeViewer() {
+    if (viewerClosing || viewerIndex === null) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setViewerOpen(false)
+      setViewerIndex(null)
+      setViewerClosing(false)
+      return
+    }
+    setViewerClosing(true)
+  }
+
+  useEffect(() => {
+    if (!viewerOpen || viewerIndex === null) return undefined
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') closeViewer()
+      if (viewerClosing) return
+      if (event.key === 'ArrowLeft') setViewerIndex((index) => (index - 1 + imageUrls.length) % imageUrls.length)
+      if (event.key === 'ArrowRight') setViewerIndex((index) => (index + 1) % imageUrls.length)
+    }
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [viewerOpen, viewerIndex, viewerClosing, imageUrls.length])
+
+  function startEditing() {
+    setTitle(post.title)
+    setBody(post.body)
+    setCategory(post.category)
+    setAddedImages([])
+    setRemovedImageIndexes([])
+    setEditError('')
+    setEditing(true)
+  }
+
+  async function saveChanges(event) {
+    event.preventDefault()
+    setEditError('')
+    try {
+      await onUpdate(post, { title, body, category }, addedImages, removedImageIndexes)
+      setEditing(false)
+      setAddedImages([])
+      setRemovedImageIndexes([])
+    } catch (error) {
+      setEditError(error.message || 'Could not update the post.')
+    }
+  }
+
+  const imageGallery = (
+    <div className={`mt-[14px] grid gap-2 ${imageUrls.length === 1 ? 'grid-cols-1' : 'grid-cols-2 max-[430px]:grid-cols-1'}`}>
+      {imageUrls.map((url, index) => (
+        <button
+          className="min-w-0 cursor-zoom-in overflow-hidden rounded-[9px] text-left shadow-[0_8px_26px_rgba(0,0,0,0.32)] transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_38px_rgba(49,88,200,0.24)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#9ab2ff]"
+          key={url}
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation()
+            openViewer(index)
+          }}
+          aria-label={`View image ${index + 1} of ${imageUrls.length}`}
+        >
+          <img className="max-h-[360px] min-h-0 w-full rounded-[9px] border border-[#344139] bg-[#111613] object-contain" src={url} alt={`${post.title} — image ${index + 1}`} loading="lazy" />
+        </button>
+      ))}
+    </div>
+  )
+
+  const postBody = editing ? (
+    <form className="mt-4 grid gap-2.5 rounded-[9px] border border-[#344139] bg-[#111613] p-3" onSubmit={saveChanges} onClick={(event) => event.stopPropagation()}>
+      <label className="grid gap-1.5 text-[10px] text-[#a9b5ac]" htmlFor={`edit-category-${post.id}`}>Category
+        <select className={editControl} id={`edit-category-${post.id}`} value={category} onChange={(event) => setCategory(event.target.value)}>
+          <option value="learning">Daily learning</option>
+          <option value="article">Article / blog</option>
+          <option value="clip">Short clip</option>
+        </select>
+      </label>
+      <label className="grid gap-1.5 text-[10px] text-[#a9b5ac]" htmlFor={`edit-title-${post.id}`}>Title
+        <input className={editControl} id={`edit-title-${post.id}`} value={title} onChange={(event) => setTitle(event.target.value)} maxLength={140} required />
+      </label>
+      <label className="grid gap-1.5 text-[10px] text-[#a9b5ac]" htmlFor={`edit-body-${post.id}`}>Content
+        <textarea className={`${editControl} min-h-[100px] resize-y leading-[1.65]`} id={`edit-body-${post.id}`} value={body} onChange={(event) => setBody(event.target.value)} maxLength={10000} required />
+      </label>
+      {post.media_type !== 'video' ? (
+        <div className="grid gap-2 text-[10px] text-[#a9b5ac]">
+          <label htmlFor={`edit-images-${post.id}`}>Add or remove images — changes apply when you save (up to 4 total; 10 MB each)</label>
+          {imageUrls.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {imageUrls.map((url, index) => (
+                <div className={`relative ${removedImageIndexes.includes(index) ? 'opacity-40' : ''}`} key={url}>
+                  <button className="cursor-zoom-in" type="button" onClick={() => openViewer(index)} aria-label={`View existing image ${index + 1}`}>
+                    <img className="h-14 w-14 rounded border border-[#344139] object-cover shadow-md shadow-black/30" src={url} alt={`Existing post image ${index + 1}`} />
+                  </button>
+                  <button
+                    className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full border border-[#171d19] bg-[#4c3531] px-1 text-[9px] font-bold text-white hover:bg-[#7a3831]"
+                    type="button"
+                    onClick={() => setRemovedImageIndexes((indexes) => indexes.includes(index) ? indexes.filter((item) => item !== index) : [...indexes, index])}
+                    aria-pressed={removedImageIndexes.includes(index)}
+                    aria-label={removedImageIndexes.includes(index) ? `Keep image ${index + 1}` : `Remove image ${index + 1}`}
+                  >
+                    {removedImageIndexes.includes(index) ? '+' : '×'}
+                  </button>
+                </div>
+              ))}
+              <span className="self-center">{imageUrls.length - removedImageIndexes.length} of {imageUrls.length} existing images kept</span>
+            </div>
+          )}
+          {removedImageIndexes.length > 0 && <span className="text-[#e7a39a]">{removedImageIndexes.length} image{removedImageIndexes.length === 1 ? '' : 's'} will be removed when saved.</span>}
+          <input
+            className="w-full text-[9px] text-[#859188] file:mr-[9px] file:cursor-pointer file:rounded-md file:border file:border-[#344139] file:bg-[#1d2520] file:px-[9px] file:py-[7px] file:text-[9px] file:text-[#edf2ed]"
+            key={`${post.id}-${addedImages.map((file) => file.name).join('|') || 'empty'}`}
+            id={`edit-images-${post.id}`}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            multiple
+            onChange={(event) => setAddedImages(Array.from(event.target.files || []))}
+          />
+          {addedImages.length > 0 && <span className="break-all text-[#9ab2ff]">{addedImages.length} new {addedImages.length === 1 ? 'image' : 'images'} selected: {addedImages.map((file) => file.name).join(', ')}</span>}
+        </div>
+      ) : <p className="m-0 text-[10px] text-[#859188]">The existing video will be kept.</p>}
+      {editError && <p className="m-0 rounded-md border border-[#603c36] bg-[#2a1e1b] px-2.5 py-[9px] text-[10px] leading-relaxed text-[#f0aaa1]" role="alert">{editError}</p>}
+      <div className="flex justify-end gap-2 border-t border-[#2b3730] pt-3">
+        <button className="min-h-[35px] rounded-[7px] border border-[#344139] px-[11px] text-[10px] text-[#a9b5ac] disabled:opacity-65" type="button" onClick={() => setEditing(false)} disabled={busy}>Cancel</button>
+        <button className="min-h-[35px] rounded-[7px] border border-[#3158c8] bg-[#3158c8] px-[13px] text-[10px] font-bold text-white disabled:cursor-wait disabled:opacity-65" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</button>
+      </div>
+    </form>
+  ) : (
+    <>
+      <h3 className="mb-2 mt-4 font-[Manrope] text-[19px] font-bold leading-[1.45] tracking-[-.025em]">{post.title}</h3>
+      <p
+        className="m-0 break-words whitespace-pre-wrap text-sm leading-[1.8] text-[#c0cbc1]"
+        style={canExpand && !expanded && !detail ? { display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 4, overflow: 'hidden' } : undefined}
+      >
+        {post.body}
+      </p>
+      {canExpand && !detail && (
+        <button
+          className="mt-1 text-[11px] font-semibold text-[#9ab2ff] hover:text-white"
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation()
+            setExpanded((value) => !value)
+          }}
+          aria-expanded={expanded}
+        >
+          {expanded ? 'Show less' : 'Read more'}
+        </button>
+      )}
+      {imageUrls.length > 0 && imageGallery}
+      {video?.kind === 'file' && (
+        <video
+          className="mt-[14px] max-h-[360px] w-full rounded-[9px] border border-[#344139] bg-[#111613] object-contain"
+          src={video.src}
+          controls
+          preload="metadata"
+          onClick={(event) => event.stopPropagation()}
+        />
+      )}
+      {video?.kind === 'embed' && (
+        <div className="relative mt-[14px] aspect-video w-full overflow-hidden rounded-[9px] border border-[#344139] bg-[#111613]" onClick={(event) => event.stopPropagation()}>
+          <iframe className="absolute inset-0 h-full w-full border-0" src={video.src} title={post.title} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
+        </div>
+      )}
+      {video?.kind === 'link' && (
+        <a
+          className="mt-[14px] flex items-center gap-3 rounded-[9px] border border-[#34456f] bg-[#202a41] p-[18px] text-[#9ab2ff]"
+          href={video.src}
+          target="_blank"
+          rel="noreferrer"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <span className="grid h-[34px] w-[34px] place-items-center rounded-full bg-[#3158c8] text-xs text-white">▶</span>
+          <span className="grid gap-1 text-[11px] font-bold">Watch this clip<small className="text-[8px] font-normal text-[#c3cee6]">Opens in a new tab ↗</small></span>
+        </a>
+      )}
+    </>
+  )
 
   return (
-    <article className="min-w-0 rounded-[13px] border border-[#2b3730] bg-[#171d19] p-[14px] shadow-lg shadow-black/10 max-[480px]:p-3">
+    <article
+      className={`min-w-0 rounded-[13px] border border-[#2b3730] bg-[#171d19] p-[14px] shadow-lg shadow-black/10 transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-[#3a4740] hover:shadow-[0_18px_40px_rgba(0,0,0,0.22)] max-[480px]:p-3${!detail && !editing ? ' feed-post-open' : ''}`}
+      data-feed-reveal={detail ? undefined : true}
+      role={!detail && !editing ? 'link' : undefined}
+      tabIndex={!detail && !editing ? 0 : undefined}
+      onClick={!detail && !editing ? openDetail : undefined}
+      onKeyDown={!detail && !editing ? (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          openDetail()
+        }
+      } : undefined}
+    >
       <div className="flex items-center gap-[9px]">
         <FeedAvatar name={name} imageUrl={avatarUrl} />
         <div className="grid min-w-0 flex-1 gap-1">
@@ -23,25 +261,81 @@ export default function FeedPost({ post, name, avatarUrl, isAdmin, busy, onDelet
         </div>
         <span className={`rounded-full px-2.5 py-[5px] text-[10px] font-semibold ${categoryStyles[post.category] || 'bg-[#202a41] text-[#c3cee6]'}`}>{categoryLabels[post.category] || 'Post'}</span>
       </div>
-      <h3 className="mb-2 mt-4 font-[Manrope] text-[19px] font-bold leading-[1.45] tracking-[-.025em]">{post.title}</h3>
-      <p className="m-0 break-words whitespace-pre-wrap text-sm leading-[1.8] text-[#c0cbc1]">{post.body}</p>
-      {imageUrl && <img className="mt-[14px] max-h-[360px] w-full rounded-[9px] border border-[#344139] bg-[#111613] object-contain" src={imageUrl} alt={post.title} loading="lazy" />}
-      {video?.kind === 'file' && <video className="mt-[14px] max-h-[360px] w-full rounded-[9px] border border-[#344139] bg-[#111613] object-contain" src={video.src} controls preload="metadata" />}
-      {video?.kind === 'embed' && (
-        <div className="relative mt-[14px] aspect-video w-full overflow-hidden rounded-[9px] border border-[#344139] bg-[#111613]">
-          <iframe className="absolute inset-0 h-full w-full border-0" src={video.src} title={post.title} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
-        </div>
+
+      {postBody}
+
+      {detail && (
+        <FeedComments
+          postId={post.id}
+          comments={comments}
+          session={session}
+          isAdmin={isAdmin}
+          busy={commentBusy}
+          onAddComment={onAddComment}
+          onReply={onReply}
+          onDeleteComment={onDeleteComment}
+        />
       )}
-      {video?.kind === 'link' && (
-        <a className="mt-[14px] flex items-center gap-3 rounded-[9px] border border-[#34456f] bg-[#202a41] p-[18px] text-[#9ab2ff]" href={video.src} target="_blank" rel="noreferrer">
-          <span className="grid h-[34px] w-[34px] place-items-center rounded-full bg-[#3158c8] text-xs text-white">▶</span>
-          <span className="grid gap-1 text-[11px] font-bold">Watch this clip<small className="text-[8px] font-normal text-[#c3cee6]">Opens in a new tab ↗</small></span>
-        </a>
-      )}
-      <div className="mt-[13px] flex items-center justify-between gap-3 border-t border-[#2b3730] pt-[11px] text-[10px] text-[#859188]">
-        <span><i className="mr-1 not-italic text-[#9ab2ff]" aria-hidden="true">✳</i> Shared from the learning journal</span>
-        {isAdmin && <button className="rounded border border-[#4c3531] bg-transparent px-2 py-[5px] text-[10px] text-[#e7a39a] disabled:cursor-wait disabled:opacity-50" type="button" onClick={() => onDelete(post)} disabled={busy}>Delete</button>}
+
+      <div className="mt-[13px] flex items-center justify-between gap-3 border-t border-[#2b3730] pt-[11px] text-[10px] text-[#859188]" onClick={(event) => event.stopPropagation()}>
+        <span><i className="mr-1 not-italic text-[#9ab2ff]" aria-hidden="true">✳</i> {postFooter}</span>
+        {isAdmin && !editing && <div className="flex gap-2">
+          {onUpdate && (
+            <button className="rounded border border-[#34456f] bg-transparent px-2 py-[5px] text-[10px] text-[#9ab2ff] disabled:cursor-wait disabled:opacity-50" type="button" onClick={startEditing} disabled={busy}>Edit</button>
+          )}
+          <button className="rounded border border-[#4c3531] bg-transparent px-2 py-[5px] text-[10px] text-[#e7a39a] disabled:cursor-wait disabled:opacity-50" type="button" onClick={() => onDelete(post)} disabled={busy}>Delete</button>
+        </div>}
       </div>
+      {viewerOpen && viewerIndex !== null && imageUrls[viewerIndex] && createPortal(
+        <div
+          className={`feed-lightbox${viewerClosing ? ' is-closing' : ' is-open'}`}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Image viewer"
+          onAnimationEnd={(event) => {
+            if (event.target !== event.currentTarget) return
+            if (!viewerClosing) return
+            setViewerOpen(false)
+            setViewerIndex(null)
+            setViewerClosing(false)
+          }}
+        >
+          <button className="feed-lightbox-backdrop" type="button" onClick={closeViewer} aria-label="Close image viewer" />
+          <button className="feed-lightbox-close" type="button" onClick={closeViewer} aria-label="Close image viewer">×</button>
+          {imageUrls.length > 1 && (
+            <button
+              className="feed-lightbox-nav prev"
+              type="button"
+              onClick={() => setViewerIndex((index) => (index - 1 + imageUrls.length) % imageUrls.length)}
+              aria-label="Previous image"
+              disabled={viewerClosing}
+            >
+              ‹
+            </button>
+          )}
+          <div className="feed-lightbox-stage">
+            <img
+              className="feed-lightbox-image"
+              key={imageUrls[viewerIndex]}
+              src={imageUrls[viewerIndex]}
+              alt={`${post.title} — image ${viewerIndex + 1} of ${imageUrls.length}`}
+            />
+          </div>
+          {imageUrls.length > 1 && (
+            <button
+              className="feed-lightbox-nav next"
+              type="button"
+              onClick={() => setViewerIndex((index) => (index + 1) % imageUrls.length)}
+              aria-label="Next image"
+              disabled={viewerClosing}
+            >
+              ›
+            </button>
+          )}
+          {imageUrls.length > 1 && <span className="feed-lightbox-count">{viewerIndex + 1} / {imageUrls.length}</span>}
+        </div>,
+        document.body,
+      )}
     </article>
   )
 }

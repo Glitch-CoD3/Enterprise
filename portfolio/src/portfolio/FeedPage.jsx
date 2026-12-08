@@ -1,3 +1,6 @@
+import { useEffect } from 'react'
+import '../App.css'
+import './feed/Feed.css'
 import { sitePath } from '../lib/sitePath.js'
 import FeedCategoryTabs from './feed/components/FeedCategoryTabs.jsx'
 import FeedComposer from './feed/components/FeedComposer.jsx'
@@ -8,7 +11,7 @@ import FeedPageError from './feed/components/FeedPageError.jsx'
 import FeedPost from './feed/components/FeedPost.jsx'
 import FeedResultsHeading from './feed/components/FeedResultsHeading.jsx'
 import FeedSidebar from './feed/components/FeedSidebar.jsx'
-import FeedSignInPrompt from './feed/components/FeedSignInPrompt.jsx'
+import FeedAuthPanel from './feed/components/FeedAuthPanel.jsx'
 import usePortfolioFeed from './feed/hooks/usePortfolioFeed.js'
 
 export default function FeedPage() {
@@ -23,15 +26,48 @@ export default function FeedPage() {
     '--line': '#2b3730',
   }
 
+  useEffect(() => {
+    const nodes = Array.from(document.querySelectorAll('[data-feed-reveal]'))
+    if (!nodes.length) return undefined
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      nodes.forEach((node) => node.classList.add('is-revealed'))
+      return undefined
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return
+          entry.target.classList.add('is-revealed')
+          observer.unobserve(entry.target)
+        })
+      },
+      { rootMargin: '0px 0px -6% 0px', threshold: 0.1 },
+    )
+
+    nodes.forEach((node) => observer.observe(node))
+    return () => observer.disconnect()
+  }, [feed.loading, feed.filteredPosts.length, feed.filter, feed.session, feed.isAdmin])
+
   return (
-    <main className="min-h-screen bg-[#111613] px-[clamp(20px,6vw,92px)] text-[#edf2ed] [background-image:radial-gradient(ellipse_at_86%_0%,rgba(63,101,209,0.16),transparent_30%)] [font-family:'DM_Sans',sans-serif] max-[680px]:px-[22px] max-[430px]:px-[17px]" style={pageStyle}>
-      <FeedHeader name={name} />
-      <FeedIntro />
-      <div className="mx-auto grid max-w-[980px] grid-cols-[minmax(280px,320px)_minmax(0,560px)] items-start justify-center gap-[clamp(28px,3vw,40px)] pb-[65px] pr-4 pt-[37px] max-[900px]:grid-cols-[260px_minmax(0,1fr)] max-[900px]:gap-6 max-[680px]:grid-cols-1 max-[680px]:gap-[15px] max-[680px]:pb-[42px] max-[680px]:pr-0 max-[680px]:pt-6">
-        <FeedSidebar name={name} avatarUrl={avatarUrl} />
-        <section className="min-w-0 scroll-mt-[105px]" id="journal" aria-label="Posts">
+    <main className="feed-page-shell" style={pageStyle}>
+      <FeedHeader name={name} settings={feed.feedSettings} />
+      <FeedIntro settings={feed.feedSettings} />
+
+      <div className="feed-workspace">
+        <FeedSidebar
+          name={name}
+          avatarUrl={avatarUrl}
+          settings={feed.feedSettings}
+          session={feed.session}
+          authBusy={feed.authBusy}
+          onSignOut={feed.signOut}
+        />
+
+        <section className="feed-posts" id="journal" aria-label="Posts">
           <FeedCategoryTabs filter={feed.filter} onChange={feed.setFilter} postCount={feed.posts.length} />
-          {feed.isAdmin ? (
+          {feed.isAdmin && (
             <FeedComposer
               name={name}
               avatarUrl={avatarUrl}
@@ -40,7 +76,7 @@ export default function FeedPage() {
               title={feed.title}
               body={feed.body}
               mediaUrl={feed.mediaUrl}
-              mediaFile={feed.mediaFile}
+              mediaFiles={feed.mediaFiles}
               formError={feed.formError}
               notice={feed.notice}
               busy={feed.busy}
@@ -51,15 +87,23 @@ export default function FeedPage() {
               onBodyChange={feed.setBody}
               onMediaUrlChange={(value) => {
                 feed.setMediaUrl(value)
-                feed.setMediaFile(null)
+                feed.setMediaFiles([])
               }}
-              onMediaFileChange={feed.selectMediaFile}
+              onMediaFileChange={feed.selectMediaFiles}
             />
-          ) : (
-            <FeedSignInPrompt />
+          )}
+          {!feed.session && feed.sessionReady && (
+            <FeedAuthPanel
+              busy={feed.authBusy}
+              error={feed.authError}
+              notice={feed.authNotice}
+              onSignIn={feed.signIn}
+              onSignUp={feed.signUp}
+            />
           )}
           <FeedResultsHeading filter={feed.filter} count={feed.filteredPosts.length} loading={feed.loading} />
           <FeedPageError message={feed.pageError} />
+          {feed.commentError && <div className="my-[15px] break-words rounded-[9px] border border-[#603c36] bg-[#2a1e1b] p-[12px] text-[10px] leading-[1.7] text-[#f0aaa1]" role="alert">Couldn’t load comments. Apply <code className="text-[#edf2ed]">portfolio/supabase/migrations/20261208010000_portfolio_feed_comments.sql</code>, then <code className="text-[#edf2ed]">portfolio/supabase/migrations/20261208020000_portfolio_feed_comment_replies.sql</code> in Supabase. {feed.commentError}</div>}
           {feed.loading && (
             <div className="flex items-center justify-center gap-2.5 py-[38px] text-xs text-[#a9b5ac]">
               <span className="h-[17px] w-[17px] animate-spin rounded-full border-2 border-white/15 border-t-[#9ab2ff]" />
@@ -77,16 +121,25 @@ export default function FeedPage() {
                   avatarUrl={avatarUrl}
                   isAdmin={feed.isAdmin}
                   busy={feed.busy}
+                  session={feed.session}
+                  comments={feed.commentsByPost[post.id] || []}
+                  commentBusy={feed.commentBusy}
+                  postFooter={feed.feedSettings.post_footer}
+                  onUpdate={feed.updatePost}
                   onDelete={feed.deletePost}
+                  onAddComment={feed.addComment}
+                  onReply={feed.replyToComment}
+                  onDeleteComment={feed.deleteComment}
                 />
               ))}
             </div>
           )}
         </section>
       </div>
-      <footer className="mx-auto flex max-w-[980px] justify-between border-t border-[#2b3730] py-[19px] pr-4 text-[11px] text-[#859188]">
+
+      <footer className="feed-page-footer">
         <span>© {new Date().getFullYear()} {name}</span>
-        <a className="text-[#a9b5ac] transition-colors hover:text-[#c1d0ff]" href={sitePath()}>Explore the portfolio <span className="ml-1">↗</span></a>
+        <a href={sitePath()}>Explore the portfolio <span aria-hidden="true">↗</span></a>
       </footer>
     </main>
   )

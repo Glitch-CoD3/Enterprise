@@ -1,3 +1,5 @@
+import { defaultFeedSettings as feedDefaults } from '../portfolio/feed/feedUtils.js'
+
 export const collections = {
   projects: {
     title: 'Projects',
@@ -80,6 +82,21 @@ export const singleSections = {
       { key: 'accent_color', label: 'Accent color', type: 'color' },
     ],
   },
+  feed: {
+    title: 'Feed page',
+    table: 'portfolio_feed_settings',
+    fields: [
+      { key: 'brand_subtitle', label: 'Header subtitle', required: true, hint: 'Small text under your name in the feed header (for example, Learning journal).' },
+      { key: 'browse_label', label: 'Browse posts label', required: true },
+      { key: 'intro_eyebrow', label: 'Intro eyebrow', required: true, hint: 'Small label above the feed headline.' },
+      { key: 'intro_title', label: 'Intro title', required: true, hint: 'Main headline before the accent word.' },
+      { key: 'intro_title_accent', label: 'Intro accent word', required: true, hint: 'Highlighted ending of the headline (for example, progress.).' },
+      { key: 'intro_body', label: 'Intro supporting text', multiline: true, required: true },
+      { key: 'sidebar_bio', label: 'Sidebar bio', multiline: true, required: true },
+      { key: 'sidebar_note', label: 'Sidebar note', multiline: true, required: true, hint: 'Short note shown under the profile card on desktop.' },
+      { key: 'post_footer', label: 'Post footer label', required: true, hint: 'Small text under each feed post.' },
+    ],
+  },
 }
 
 export const tabs = [
@@ -87,11 +104,17 @@ export const tabs = [
   ['inquiries', 'Inquiries'],
   ['profile', 'Profile'],
   ['site', 'Site appearance'],
+  ['feed', 'Feed page'],
   ['projects', 'Projects'],
   ['skills', 'Skills & tools'],
   ['education', 'Education'],
   ['socials', 'Social links'],
 ]
+
+export const defaultFeedSettings = {
+  id: 1,
+  ...feedDefaults,
+}
 
 export function emptyForm(fields) {
   return Object.fromEntries(fields.map(({ key, type }) => [

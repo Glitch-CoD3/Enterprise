@@ -20,12 +20,13 @@ export default function SiteNavigation({ links }) {
         id="primary-site-navigation"
         aria-label="Main navigation"
       >
-        {links.map(({ label, href, className, current }) => (
+        {links.map(({ label, href, className, current }, index) => (
           <a
             key={label}
             className={className}
             href={href}
             aria-current={current ? 'page' : undefined}
+            style={{ '--nav-i': index }}
             onClick={() => setIsOpen(false)}
           >
             {label}

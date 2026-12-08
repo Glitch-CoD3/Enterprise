@@ -22,6 +22,7 @@ export default function Admin() {
     accessError,
     analyticsError,
     inquiryError,
+    feedError,
     notice,
     setNotice,
     signingOut,
@@ -134,6 +135,9 @@ export default function Admin() {
           ) : content && (
             <div className="section-editor">
               <div className="section-title"><div><span className="admin-eyebrow">Manage content</span><h1>{(collections[activeTab] || singleSections[activeTab]).title}</h1></div></div>
+              {activeTab === 'feed' && feedError && (
+                <div className="admin-alert alert-error" role="alert">{feedError}</div>
+              )}
               <ContentEditor key={activeTab} activeTab={activeTab} content={content} setContent={setContent} onNotice={setNotice} />
             </div>
           )}
