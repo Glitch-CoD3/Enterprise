@@ -30,16 +30,33 @@ export default function useAdminWorkspace() {
     }
 
     let active = true
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      setSession(nextSession)
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      // Token refresh on tab focus must not remount the admin workspace.
+      setSession((previous) => {
+        const previousId = previous?.user?.id || null
+        const nextId = nextSession?.user?.id || null
+        if (
+          (event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION')
+          && previousId
+          && previousId === nextId
+        ) {
+          return previous
+        }
+        return nextSession
+      })
       setSessionReady(true)
-      setAuthError('')
+      if (event !== 'TOKEN_REFRESHED') setAuthError('')
     })
 
     supabase.auth.getSession().then(({ data, error }) => {
       if (!active) return
       if (error) setAuthError(error.message)
-      setSession(data.session)
+      setSession((previous) => {
+        const previousId = previous?.user?.id || null
+        const nextId = data.session?.user?.id || null
+        if (previousId && previousId === nextId) return previous
+        return data.session
+      })
       setSessionReady(true)
     }).catch((sessionError) => {
       if (active) {
@@ -54,15 +71,17 @@ export default function useAdminWorkspace() {
     }
   }, [])
 
+  const userId = session?.user?.id || null
+
   useEffect(() => {
-    if (!session) {
+    if (!userId) {
       setAccessState('signedOut')
       setContent(null)
       return undefined
     }
 
     let active = true
-    setAccessState('checking')
+    setAccessState((current) => (current === 'admin' ? current : 'checking'))
     setAccessError('')
     setAnalyticsError('')
     setInquiryError('')
@@ -72,7 +91,7 @@ export default function useAdminWorkspace() {
       try {
         const client = requireSupabase()
         const { data: membership, error: membershipError } = await client
-          .from('portfolio_admins').select('user_id').eq('user_id', session.user.id).maybeSingle()
+          .from('portfolio_admins').select('user_id').eq('user_id', userId).maybeSingle()
         if (membershipError) throw membershipError
         if (!membership) {
           if (active) setAccessState('denied')
@@ -134,7 +153,7 @@ export default function useAdminWorkspace() {
 
     loadAdminContent()
     return () => { active = false }
-  }, [session])
+  }, [userId])
 
   async function signOut() {
     setSigningOut(true)
