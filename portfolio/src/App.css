@@ -192,9 +192,17 @@
 .button-primary:hover { filter: brightness(.92); }
 
 @media (max-width: 900px) {
-  .portfolio-layout { grid-template-columns: 230px minmax(0, 1fr); gap: 30px; }
-  .profile-panel { padding: 20px; }
-  .hero-section { padding: 42px 34px; }
+  .portfolio-page { padding: 0 clamp(22px, 5vw, 44px); }
+  .portfolio-layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .profile-panel { position: static; display: grid; grid-template-columns: 150px minmax(0, 1fr); column-gap: 22px; margin-top: 20px; padding: 22px; }
+  .profile-image-wrap { width: 150px; grid-row: span 3; margin: 0; }
+  .profile-placeholder { font-size: 50px; }
+  .profile-kicker { justify-self: start; }
+  .profile-divider { grid-column: 1 / -1; margin: 18px 0; }
+  .contact-details { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .social-links, .resume-link, .public-view-count { grid-column: 1 / -1; }
+  .hero-section { margin-top: 20px; padding: 42px 34px; }
+  .hero-section h2 { font-size: clamp(38px, 5vw, 58px); }
 }
 
 @media (max-width: 680px) {
@@ -247,7 +255,7 @@
   .social-links { margin-top: 16px; padding-top: 14px; }
   .resume-link { margin-top: 15px; }
   .hero-section { margin-top: 19px; padding: 39px 27px; border-radius: 19px; }
-  .hero-section h2 { font-size: clamp(39px, 9.5vw, 56px); }
+  .hero-section h2 { font-size: clamp(36px, 8vw, 50px); }
   .content-section { padding: 34px 0; scroll-margin-top: 115px; }
   .inquiry-form-footer { align-items: stretch; flex-direction: column; }
   .inquiry-submit { align-self: flex-start; }

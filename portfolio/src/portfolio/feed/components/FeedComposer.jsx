@@ -10,7 +10,7 @@ export default function FeedComposer({
   title,
   body,
   mediaUrl,
-  mediaFile,
+  mediaFiles,
   formError,
   notice,
   busy,
@@ -22,6 +22,8 @@ export default function FeedComposer({
   onMediaUrlChange,
   onMediaFileChange,
 }) {
+  const isVideo = mediaType === 'video'
+
   return (
     <form className="mb-[30px] rounded-[14px] border border-[#2b3730] bg-[#171d19] p-[17px] shadow-lg shadow-black/10" onSubmit={onSubmit}>
       <div className="mb-[15px] flex items-center gap-2.5">
@@ -44,25 +46,28 @@ export default function FeedComposer({
           Add media
           <select className={`${controlClass} min-w-[125px] w-auto px-2.5 py-2`} value={mediaType} onChange={(event) => onMediaTypeChange(event.target.value)}>
             <option value="">No attachment</option>
-            <option value="image">Image</option>
+            <option value="image">Images (up to 4)</option>
             <option value="video">Video</option>
           </select>
         </label>
       )}
       {mediaType && (
         <div className="mt-[11px] grid gap-2 rounded-[9px] border border-dashed border-[#344139] p-3 text-[9px] text-[#a9b5ac]">
-          <label htmlFor="feed-media-file">{mediaType === 'video' ? 'Upload a video (MP4, WebM, MOV · max 50 MB)' : 'Upload an image (JPEG, PNG, WebP, GIF · max 10 MB)'}</label>
+          <label htmlFor="feed-media-file">
+            {isVideo ? 'Upload a video (MP4, WebM, MOV · max 50 MB)' : 'Upload up to 4 images (JPEG, PNG, WebP, GIF · max 10 MB each)'}
+          </label>
           <input
             className="w-full text-[9px] text-[#859188] file:mr-[9px] file:cursor-pointer file:rounded-md file:border file:border-[#344139] file:bg-[#1d2520] file:px-[9px] file:py-[7px] file:text-[9px] file:text-[#edf2ed]"
-            key={`${mediaType}-${mediaFile?.name || 'empty'}`}
+            key={`${mediaType}-${mediaFiles.map((file) => file.name).join('|') || 'empty'}`}
             id="feed-media-file"
             type="file"
-            accept={mediaType === 'video' ? 'video/mp4,video/webm,video/quicktime' : 'image/jpeg,image/png,image/webp,image/gif'}
-            onChange={(event) => onMediaFileChange(event.target.files?.[0])}
+            multiple={!isVideo}
+            accept={isVideo ? 'video/mp4,video/webm,video/quicktime' : 'image/jpeg,image/png,image/webp,image/gif'}
+            onChange={(event) => onMediaFileChange(Array.from(event.target.files || []))}
           />
-          <label className="mt-[3px]" htmlFor="feed-media-url">Or paste a public {mediaType === 'video' ? 'video' : 'image'} URL</label>
+          {mediaFiles.length > 0 && <span className="break-all text-[#9ab2ff]">{mediaFiles.map((file) => file.name).join(', ')}</span>}
+          <label className="mt-[3px]" htmlFor="feed-media-url">Or paste a public {isVideo ? 'video' : 'image'} URL</label>
           <input className={`${controlClass} py-2`} id="feed-media-url" type="url" value={mediaUrl} onChange={(event) => onMediaUrlChange(event.target.value)} placeholder="https://…" />
-          {mediaFile && <span className="break-all text-[#9ab2ff]">{mediaFile.name}</span>}
         </div>
       )}
       {formError && <p className="mb-0 mt-[11px] break-words rounded-md border border-[#603c36] bg-[#2a1e1b] px-2.5 py-[9px] text-[10px] leading-relaxed text-[#f0aaa1]" role="alert">{formError}</p>}

@@ -8,7 +8,7 @@ import FeedPageError from './feed/components/FeedPageError.jsx'
 import FeedPost from './feed/components/FeedPost.jsx'
 import FeedResultsHeading from './feed/components/FeedResultsHeading.jsx'
 import FeedSidebar from './feed/components/FeedSidebar.jsx'
-import FeedSignInPrompt from './feed/components/FeedSignInPrompt.jsx'
+import FeedAuthPanel from './feed/components/FeedAuthPanel.jsx'
 import usePortfolioFeed from './feed/hooks/usePortfolioFeed.js'
 
 export default function FeedPage() {
@@ -31,7 +31,7 @@ export default function FeedPage() {
         <FeedSidebar name={name} avatarUrl={avatarUrl} />
         <section className="min-w-0 scroll-mt-[105px]" id="journal" aria-label="Posts">
           <FeedCategoryTabs filter={feed.filter} onChange={feed.setFilter} postCount={feed.posts.length} />
-          {feed.isAdmin ? (
+          {feed.isAdmin && (
             <FeedComposer
               name={name}
               avatarUrl={avatarUrl}
@@ -40,7 +40,7 @@ export default function FeedPage() {
               title={feed.title}
               body={feed.body}
               mediaUrl={feed.mediaUrl}
-              mediaFile={feed.mediaFile}
+              mediaFiles={feed.mediaFiles}
               formError={feed.formError}
               notice={feed.notice}
               busy={feed.busy}
@@ -51,15 +51,32 @@ export default function FeedPage() {
               onBodyChange={feed.setBody}
               onMediaUrlChange={(value) => {
                 feed.setMediaUrl(value)
-                feed.setMediaFile(null)
+                feed.setMediaFiles([])
               }}
-              onMediaFileChange={feed.selectMediaFile}
+              onMediaFileChange={feed.selectMediaFiles}
             />
-          ) : (
-            <FeedSignInPrompt />
+          )}
+          {feed.session ? (
+            <div className="mb-[18px] flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[#2b3730] bg-[#171d19] px-3 py-2.5 text-[10px]">
+              <span className="text-[#a9b5ac]">Signed in as <strong className="text-[#edf2ed]">{feed.session.user.user_metadata?.full_name || feed.session.user.email?.split('@')[0] || 'Member'}</strong></span>
+              <div className="flex items-center gap-3">
+                {feed.authError && <span className="text-[#f0aaa1]" role="alert">{feed.authError}</span>}
+                {feed.authNotice && <span className="text-[#c3cee6]" role="status">{feed.authNotice}</span>}
+                <button className="text-[#9ab2ff] hover:text-white disabled:opacity-50" type="button" onClick={feed.signOut} disabled={feed.authBusy}>Sign out</button>
+              </div>
+            </div>
+          ) : feed.sessionReady && (
+            <FeedAuthPanel
+              busy={feed.authBusy}
+              error={feed.authError}
+              notice={feed.authNotice}
+              onSignIn={feed.signIn}
+              onSignUp={feed.signUp}
+            />
           )}
           <FeedResultsHeading filter={feed.filter} count={feed.filteredPosts.length} loading={feed.loading} />
           <FeedPageError message={feed.pageError} />
+          {feed.commentError && <div className="my-[15px] break-words rounded-[9px] border border-[#603c36] bg-[#2a1e1b] p-[12px] text-[10px] leading-[1.7] text-[#f0aaa1]" role="alert">Couldn’t load comments. Apply <code className="text-[#edf2ed]">portfolio/supabase/migrations/20261208010000_portfolio_feed_comments.sql</code>, then <code className="text-[#edf2ed]">portfolio/supabase/migrations/20261208020000_portfolio_feed_comment_replies.sql</code> in Supabase. {feed.commentError}</div>}
           {feed.loading && (
             <div className="flex items-center justify-center gap-2.5 py-[38px] text-xs text-[#a9b5ac]">
               <span className="h-[17px] w-[17px] animate-spin rounded-full border-2 border-white/15 border-t-[#9ab2ff]" />
@@ -77,7 +94,14 @@ export default function FeedPage() {
                   avatarUrl={avatarUrl}
                   isAdmin={feed.isAdmin}
                   busy={feed.busy}
+                  session={feed.session}
+                  comments={feed.commentsByPost[post.id] || []}
+                  commentBusy={feed.commentBusy}
+                  onUpdate={feed.updatePost}
                   onDelete={feed.deletePost}
+                  onAddComment={feed.addComment}
+                  onReply={feed.replyToComment}
+                  onDeleteComment={feed.deleteComment}
                 />
               ))}
             </div>
