@@ -115,16 +115,19 @@ export default function ContentEditor({ activeTab, content, setContent, onNotice
       if (Object.hasOwn(payload, 'sort_order')) payload.sort_order = Number(payload.sort_order) || 0
 
       const client = requireSupabase()
-      let query = client.from(config.table)
+      let data
       if (isCollection) {
-        query = selectedId
-          ? query.update(payload).eq('id', selectedId)
-          : query.insert(payload)
+        const query = selectedId
+          ? client.from(config.table).update(payload).eq('id', selectedId)
+          : client.from(config.table).insert(payload)
+        const result = await query.select().single()
+        if (result.error) throw result.error
+        data = result.data
       } else {
-        query = query.update(payload).eq('id', 1)
+        const result = await client.from(config.table).upsert({ id: 1, ...payload }).select().single()
+        if (result.error) throw result.error
+        data = result.data
       }
-      const { data, error: saveError } = await query.select().single()
-      if (saveError) throw saveError
 
       if (isCollection) {
         setContent((previous) => ({

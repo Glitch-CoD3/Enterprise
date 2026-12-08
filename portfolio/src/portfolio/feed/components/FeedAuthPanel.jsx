@@ -16,7 +16,7 @@ export default function FeedAuthPanel({ busy, error, notice, onSignIn, onSignUp 
   }
 
   return (
-    <section className="mb-[30px] rounded-[14px] border border-[#2b3730] bg-[#171d19] p-[17px] shadow-lg shadow-black/10" aria-label="Comment account">
+    <section className="mb-[30px] rounded-[14px] border border-[#2b3730] bg-[#171d19] p-[17px] shadow-lg shadow-black/10" aria-label="Comment account" data-feed-reveal>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
           <strong className="text-sm">Join the conversation</strong>
@@ -41,7 +41,7 @@ export default function FeedAuthPanel({ busy, error, notice, onSignIn, onSignUp 
         </label>
         {error && <p className="m-0 rounded-md border border-[#603c36] bg-[#2a1e1b] px-2.5 py-[9px] text-[10px] leading-relaxed text-[#f0aaa1] sm:col-span-2" role="alert">{error}</p>}
         {notice && <p className="m-0 rounded-md border border-[#34456f] bg-[#202a41] px-2.5 py-[9px] text-[10px] leading-relaxed text-[#c3cee6] sm:col-span-2" role="status">{notice}</p>}
-        <button className="min-h-[36px] justify-self-start rounded-[7px] border border-[#3158c8] bg-[#3158c8] px-[13px] text-[10px] font-bold text-white transition-colors hover:bg-transparent hover:text-[#9ab2ff] disabled:cursor-wait disabled:opacity-65 sm:col-span-2" type="submit" disabled={busy}>
+        <button className="min-h-[36px] justify-self-start rounded-[7px] border border-[#3158c8] bg-[#3158c8] px-[13px] text-[10px] font-bold text-white transition-[color,background-color,transform] duration-250 hover:-translate-y-px hover:bg-transparent hover:text-[#9ab2ff] disabled:cursor-wait disabled:opacity-65 sm:col-span-2" type="submit" disabled={busy}>
           {busy ? 'Please wait…' : isSignUp ? 'Create account' : 'Sign in'} <span className="ml-1.5">↗</span>
         </button>
       </form>

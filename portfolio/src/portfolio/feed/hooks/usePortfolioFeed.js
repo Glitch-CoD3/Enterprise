@@ -3,6 +3,7 @@ import { requireSupabase, supabase, supabaseSetupMessage } from '../../../lib/su
 import {
   allowedImageTypes,
   allowedVideoTypes,
+  defaultFeedSettings,
   MAX_IMAGE_SIZE,
   MAX_VIDEO_SIZE,
   safeHttpUrl,
@@ -50,6 +51,7 @@ function getImagePaths(post, imageCount) {
 export default function usePortfolioFeed() {
   const [posts, setPosts] = useState([])
   const [profile, setProfile] = useState(null)
+  const [feedSettings, setFeedSettings] = useState(defaultFeedSettings)
   const [filter, setFilter] = useState('all')
   const [session, setSession] = useState(null)
   const [sessionReady, setSessionReady] = useState(false)
@@ -139,9 +141,10 @@ export default function usePortfolioFeed() {
       setPageError('')
       try {
         const client = requireSupabase()
-        const [feedResult, profileResult] = await Promise.all([
+        const [feedResult, profileResult, settingsResult] = await Promise.all([
           client.from('portfolio_feed_posts').select(feedFields).eq('visible', true).order('created_at', { ascending: false }),
           client.from('portfolio_profile').select('full_name,avatar_url').eq('id', 1).single(),
+          client.from('portfolio_feed_settings').select('*').eq('id', 1).maybeSingle(),
         ])
         if (feedResult.error) throw feedResult.error
         if (profileResult.error) throw profileResult.error
@@ -149,6 +152,7 @@ export default function usePortfolioFeed() {
           const feedPosts = feedResult.data || []
           setPosts(feedPosts)
           setProfile(profileResult.data)
+          setFeedSettings({ ...defaultFeedSettings, ...(settingsResult.data || {}) })
           if (feedPosts.length) {
             try {
               const { data: comments, error: commentsQueryError } = await client
@@ -341,7 +345,7 @@ export default function usePortfolioFeed() {
     event.preventDefault()
     if (!isAdmin) {
       setFormError('Sign in with a portfolio administrator account to publish.')
-      return
+      return false
     }
 
     setBusy(true)
@@ -396,15 +400,17 @@ export default function usePortfolioFeed() {
       setMediaUrl('')
       setMediaFiles([])
       setNotice('Your post is live.')
+      return true
     } catch (error) {
       if (uploadedPaths.length && client) {
         const { error: cleanupError } = await client.storage.from('portfolio-media').remove(uploadedPaths)
         if (cleanupError) {
           setFormError(`${error.message || 'Could not publish your post.'} Uploaded media cleanup failed: ${cleanupError.message}`)
-          return
+          return false
         }
       }
       setFormError(error.message || 'Could not publish your post.')
+      return false
     } finally {
       setBusy(false)
     }
@@ -527,6 +533,7 @@ export default function usePortfolioFeed() {
   return {
     posts,
     profile,
+    feedSettings,
     filter,
     setFilter,
     session,
