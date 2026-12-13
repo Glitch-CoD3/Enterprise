@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { feedPostPath } from '../../../lib/sitePath.js'
 import { categoryLabels, getVideoEmbed, safeHttpUrl, formatDate } from '../feedUtils.js'
@@ -42,6 +42,8 @@ export default function FeedPost({
   const [viewerIndex, setViewerIndex] = useState(null)
   const [viewerOpen, setViewerOpen] = useState(false)
   const [viewerClosing, setViewerClosing] = useState(false)
+  const [isRevealed, setIsRevealed] = useState(false)
+  const articleRef = useRef(null)
   const imageUrls = post.media_type === 'image'
     ? (post.media_urls?.length ? post.media_urls : [post.media_url]).map(safeHttpUrl).filter(Boolean)
     : []
@@ -71,6 +73,31 @@ export default function FeedPost({
   }
 
   useEffect(() => {
+    if (detail) return undefined
+    const node = articleRef.current
+    if (!node) return undefined
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setIsRevealed(true)
+      return undefined
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return
+          setIsRevealed(true)
+          observer.unobserve(entry.target)
+        })
+      },
+      { rootMargin: '0px 0px -6% 0px', threshold: 0.1 },
+    )
+
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [detail, post.id])
+
+  useEffect(() => {
     if (!viewerOpen || viewerIndex === null) return undefined
     function handleKeyDown(event) {
       if (event.key === 'Escape') closeViewer()
@@ -87,13 +114,15 @@ export default function FeedPost({
     }
   }, [viewerOpen, viewerIndex, viewerClosing, imageUrls.length])
 
-  function startEditing() {
+  function startEditing(event) {
+    event.stopPropagation()
     setTitle(post.title)
     setBody(post.body)
     setCategory(post.category)
     setAddedImages([])
     setRemovedImageIndexes([])
     setEditError('')
+    setIsRevealed(true)
     setEditing(true)
   }
 
@@ -241,7 +270,8 @@ export default function FeedPost({
 
   return (
     <article
-      className={`min-w-0 rounded-[13px] border border-[#2b3730] bg-[#171d19] p-[14px] shadow-lg shadow-black/10 transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-[#3a4740] hover:shadow-[0_18px_40px_rgba(0,0,0,0.22)] max-[480px]:p-3${!detail && !editing ? ' feed-post-open' : ''}`}
+      ref={articleRef}
+      className={`min-w-0 rounded-[13px] border border-[#2b3730] bg-[#171d19] p-[14px] shadow-lg shadow-black/10 transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-[#3a4740] hover:shadow-[0_18px_40px_rgba(0,0,0,0.22)] max-[480px]:p-3${isRevealed || editing ? ' is-revealed' : ''}${!detail && !editing ? ' feed-post-open' : ''}`}
       data-feed-reveal={detail ? undefined : true}
       role={!detail && !editing ? 'link' : undefined}
       tabIndex={!detail && !editing ? 0 : undefined}

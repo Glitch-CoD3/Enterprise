@@ -27,7 +27,9 @@ export default function FeedPage() {
   }
 
   useEffect(() => {
-    const nodes = Array.from(document.querySelectorAll('[data-feed-reveal]'))
+    const nodes = Array.from(document.querySelectorAll('[data-feed-reveal]')).filter(
+      (node) => node.tagName !== 'ARTICLE',
+    )
     if (!nodes.length) return undefined
 
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
