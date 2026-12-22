@@ -17,6 +17,7 @@ export default function useAdminWorkspace() {
   const [analyticsError, setAnalyticsError] = useState('')
   const [inquiryError, setInquiryError] = useState('')
   const [feedError, setFeedError] = useState('')
+  const [experienceError, setExperienceError] = useState('')
   const [notice, setNotice] = useState('')
   const [signingOut, setSigningOut] = useState(false)
 
@@ -85,6 +86,7 @@ export default function useAdminWorkspace() {
     setAnalyticsError('')
     setInquiryError('')
     setFeedError('')
+    setExperienceError('')
 
     async function loadAdminContent() {
       try {
@@ -97,11 +99,12 @@ export default function useAdminWorkspace() {
           return
         }
 
-        const [profile, settings, projects, skills, education, socials, analytics, feedSettings] = await Promise.all([
+        const [profile, settings, projects, skills, experience, education, socials, analytics, feedSettings] = await Promise.all([
           client.from('portfolio_profile').select('*').eq('id', 1).single(),
           client.from('portfolio_site_settings').select('*').eq('id', 1).single(),
           client.from('portfolio_projects').select('*').order('sort_order'),
           client.from('portfolio_skills').select('*').order('sort_order'),
+          client.from('portfolio_experience').select('*').order('sort_order'),
           client.from('portfolio_education').select('*').order('sort_order'),
           client.from('portfolio_social_links').select('*').order('sort_order'),
           client.from('portfolio_analytics_daily').select('viewed_on,page_views').order('viewed_on'),
@@ -122,6 +125,7 @@ export default function useAdminWorkspace() {
         const feedData = feedMissing
           ? { ...defaultFeedSettings }
           : { ...defaultFeedSettings, ...(feedSettings.data || {}) }
+        const experienceMissing = Boolean(experience.error)
 
         if (active) {
           setContent({
@@ -130,6 +134,7 @@ export default function useAdminWorkspace() {
             feed: feedData,
             projects: projects.data,
             skills: skills.data,
+            experience: experienceMissing ? [] : experience.data,
             education: education.data,
             socials: socials.data,
             analytics: analytics.data || [],
@@ -139,6 +144,9 @@ export default function useAdminWorkspace() {
           setInquiryError(inboxError)
           setFeedError(feedMissing
             ? `Apply portfolio/supabase/migrations/20261208030000_portfolio_feed_settings.sql in Supabase to enable feed page settings. ${feedSettings.error.message || ''}`
+            : '')
+          setExperienceError(experienceMissing
+            ? `Apply portfolio/supabase/migrations/20261223013000_portfolio_experience.sql in Supabase to enable experience editing. ${experience.error.message || ''}`
             : '')
           setAccessState('admin')
         }
@@ -191,6 +199,7 @@ export default function useAdminWorkspace() {
     analyticsError,
     inquiryError,
     feedError,
+    experienceError,
     notice,
     setNotice,
     signingOut,

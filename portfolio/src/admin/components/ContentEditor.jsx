@@ -37,7 +37,7 @@ function FieldInput({ field, value, onChange, onUpload, uploading }) {
 export default function ContentEditor({ activeTab, content, setContent, onNotice }) {
   const config = collections[activeTab] || singleSections[activeTab]
   const isCollection = Boolean(collections[activeTab])
-  const initialRecord = isCollection ? content[activeTab][0] : content[activeTab]
+  const initialRecord = isCollection ? content[activeTab]?.[0] : content[activeTab]
   const [selectedId, setSelectedId] = useState(() => isCollection ? initialRecord?.id ?? null : null)
   const [form, setForm] = useState(() => initialRecord
     ? toFormValues(initialRecord, config.fields)
@@ -45,7 +45,7 @@ export default function ContentEditor({ activeTab, content, setContent, onNotice
   const [busy, setBusy] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState('')
-  const rows = useMemo(() => isCollection ? content[activeTab] : [], [content, activeTab, isCollection])
+  const rows = useMemo(() => isCollection ? (content[activeTab] || []) : [], [content, activeTab, isCollection])
 
   const selectedLabel = useMemo(() => {
     const row = rows.find((item) => item.id === selectedId)
@@ -143,7 +143,12 @@ export default function ContentEditor({ activeTab, content, setContent, onNotice
       }
       onNotice(`${config.title} saved successfully.`)
     } catch (saveError) {
-      setError(saveError.message || `Could not save ${config.title.toLowerCase()}.`)
+      const message = saveError.message || `Could not save ${config.title.toLowerCase()}.`
+      setError(/experience_heading|portfolio_experience|schema cache/i.test(message)
+        ? `${message} Apply portfolio/supabase/migrations/20261223013000_portfolio_experience.sql in the Supabase SQL Editor, then save again.`
+        : /hero_welcome_kicker|hero_cta_label/i.test(message)
+          ? `${message} Apply portfolio/supabase/migrations/20261223010000_portfolio_hero_settings.sql in the Supabase SQL Editor, then save again.`
+          : message)
     } finally {
       setBusy(false)
     }

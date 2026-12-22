@@ -2,6 +2,7 @@ export default function AdminOverview({ content, analytics, analyticsError, onMa
   const counts = [
     { label: 'Projects', total: content.projects.length, visible: content.projects.filter((row) => row.visible).length },
     { label: 'Skills & tools', total: content.skills.length, visible: content.skills.filter((row) => row.visible).length },
+    { label: 'Experience entries', total: content.experience?.length || 0, visible: (content.experience || []).filter((row) => row.visible).length },
     { label: 'Education entries', total: content.education.length, visible: content.education.filter((row) => row.visible).length },
     { label: 'Social links', total: content.socials.length, visible: content.socials.filter((row) => row.visible).length },
   ]

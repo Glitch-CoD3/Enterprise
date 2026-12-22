@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import './Admin.css'
+import AppLoader from './components/AppLoader.jsx'
 import AdminOverview from './admin/components/AdminOverview.jsx'
 import AdminLogin from './admin/components/AdminLogin.jsx'
 import ContentEditor from './admin/components/ContentEditor.jsx'
@@ -23,6 +24,7 @@ export default function Admin() {
     analyticsError,
     inquiryError,
     feedError,
+    experienceError,
     notice,
     setNotice,
     signingOut,
@@ -32,7 +34,7 @@ export default function Admin() {
   const analytics = useMemo(() => summarizeViews(content?.analytics || []), [content?.analytics])
 
   if (!sessionReady || accessState === 'checking') {
-    return <main className="admin-loading"><span className="loader" />Loading admin workspace…</main>
+    return <main className="admin-loading"><AppLoader label="Loading admin workspace" /></main>
   }
 
   if (!session) {
@@ -66,7 +68,7 @@ export default function Admin() {
   }
 
   if (!content) {
-    return <main className="admin-loading"><span className="loader" />Loading admin content…</main>
+    return <main className="admin-loading"><AppLoader label="Loading admin content" /></main>
   }
 
   return (
@@ -135,6 +137,9 @@ export default function Admin() {
               <div className="section-title"><div><span className="admin-eyebrow">Manage content</span><h1>{(collections[activeTab] || singleSections[activeTab]).title}</h1></div></div>
               {activeTab === 'feed' && feedError && (
                 <div className="admin-alert alert-error" role="alert">{feedError}</div>
+              )}
+              {activeTab === 'experience' && experienceError && (
+                <div className="admin-alert alert-error" role="alert">{experienceError}</div>
               )}
               <ContentEditor key={activeTab} activeTab={activeTab} content={content} setContent={setContent} onNotice={setNotice} />
             </div>

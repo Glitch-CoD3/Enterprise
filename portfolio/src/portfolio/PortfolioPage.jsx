@@ -1,8 +1,11 @@
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import '../App.css'
+import AppLoader from '../components/AppLoader.jsx'
 import SiteNavigation from '../components/SiteNavigation.jsx'
 import InlineMarkdown from './components/InlineMarkdown.jsx'
 import SkillBadge from './components/SkillBadge.jsx'
-import { groupSkillsByCategory, parseAboutContent } from './content.js'
+import { fallbackExperience, groupSkillsByCategory, parseAboutContent, splitExperienceHighlights } from './content.js'
 import { sitePath } from '../lib/sitePath.js'
 import usePortfolioData from './usePortfolioData.js'
 import usePortfolioInquiry from './usePortfolioInquiry.js'
@@ -38,8 +41,73 @@ function PortfolioSite() {
     sendQuestion,
     startNewQuestion,
   } = usePortfolioInquiry()
+  const photoWrapRef = useRef(null)
+  const photoCloseTimer = useRef(null)
+  const [photoPreview, setPhotoPreview] = useState(null)
 
   useRevealOnScroll(Boolean(portfolio) && !error)
+
+  const clearPhotoCloseTimer = () => {
+    if (photoCloseTimer.current) {
+      window.clearTimeout(photoCloseTimer.current)
+      photoCloseTimer.current = null
+    }
+  }
+
+  const closePhotoPreview = () => {
+    setPhotoPreview((current) => (current ? { ...current, visible: false } : current))
+    clearPhotoCloseTimer()
+    photoCloseTimer.current = window.setTimeout(() => {
+      setPhotoPreview(null)
+      photoCloseTimer.current = null
+    }, 520)
+  }
+
+  useEffect(() => () => clearPhotoCloseTimer(), [])
+
+  useEffect(() => {
+    if (!photoPreview) return undefined
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') closePhotoPreview()
+    }
+    window.addEventListener('scroll', closePhotoPreview, { passive: true })
+    window.addEventListener('resize', closePhotoPreview)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('scroll', closePhotoPreview)
+      window.removeEventListener('resize', closePhotoPreview)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [photoPreview])
+
+  const openPhotoPreview = () => {
+    const avatarUrl = portfolio?.profile?.avatar_url
+    const wrap = photoWrapRef.current
+    if (!avatarUrl || !wrap) return
+    const rect = wrap.getBoundingClientRect()
+    const size = Math.min(320, window.innerWidth - 28, window.innerHeight - 108)
+    let left = rect.left + rect.width / 2 - size / 2
+    left = Math.max(14, Math.min(left, window.innerWidth - size - 14))
+    let top = rect.top + rect.height - size
+    if (top < 88) top = 88
+    if (top + size > window.innerHeight - 14) top = Math.max(88, window.innerHeight - size - 14)
+    clearPhotoCloseTimer()
+    setPhotoPreview({
+      src: avatarUrl,
+      top,
+      left,
+      size,
+      originTop: rect.top,
+      originLeft: rect.left,
+      originSize: rect.width,
+      visible: false,
+    })
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        setPhotoPreview((current) => (current ? { ...current, visible: true } : current))
+      })
+    })
+  }
 
   if (error) {
     const migrationMissing = /schema cache|does not exist|not find the table/i.test(error)
@@ -58,10 +126,11 @@ function PortfolioSite() {
   }
 
   if (!portfolio) {
-    return <main className="loading-screen"><span className="loader" />Loading portfolio...</main>
+    return <main className="loading-screen"><AppLoader label="Loading portfolio" /></main>
   }
 
   const { profile, settings, skills, education, projects, socials } = portfolio
+  const experience = Array.isArray(portfolio.experience) ? portfolio.experience : fallbackExperience
   const aboutContent = parseAboutContent(profile.about)
   const aboutHeading = aboutContent.heading || settings.about_heading
   const pageStyle = { '--accent': settings.accent_color || '#3158c8' }
@@ -74,7 +143,8 @@ function PortfolioSite() {
         <SiteNavigation links={[
           { label: aboutHeading, href: '#about' },
           { label: settings.skills_heading, href: '#skills' },
-          { label: settings.education_heading, href: '#experience' },
+          { label: settings.experience_heading || 'Experience', href: '#experience' },
+          { label: settings.education_heading, href: '#education' },
           { label: settings.projects_heading, href: '#work' },
           { label: 'Ask a question', href: '#ask' },
         ]} />
@@ -85,7 +155,16 @@ function PortfolioSite() {
 
       <div className="portfolio-layout" id="home">
         <aside className="profile-panel profile-panel-animate">
-          <div className="profile-image-wrap">
+          <div
+            className="profile-image-wrap"
+            ref={photoWrapRef}
+            onMouseEnter={openPhotoPreview}
+            onMouseLeave={closePhotoPreview}
+            onFocus={openPhotoPreview}
+            onBlur={closePhotoPreview}
+            tabIndex={profile.avatar_url ? 0 : undefined}
+            aria-label={profile.avatar_url ? `View photo of ${profile.full_name}` : undefined}
+          >
             {profile.avatar_url
               ? <img className="profile-image" src={profile.avatar_url} alt={profile.full_name} />
               : <div className="profile-image profile-placeholder">{profile.full_name?.slice(0, 1)}</div>}
@@ -125,10 +204,32 @@ function PortfolioSite() {
 
         <div className="content-panel">
           <section className="hero-section hero-section-animate">
-            <span className="eyebrow"><span className="eyebrow-mark" /> {settings.tagline}</span>
+            <div className="hero-fx" aria-hidden="true">
+              <span className="hero-grid" />
+              <span className="hero-orb hero-orb-a" />
+              <span className="hero-orb hero-orb-b" />
+              <span className="hero-orbit" />
+              <span className="hero-scan" />
+            </div>
+            <span className="hero-frame hero-frame-tl" aria-hidden="true" />
+            <span className="hero-frame hero-frame-br" aria-hidden="true" />
+            <div className="hero-welcome">
+              <span>{settings.hero_welcome_kicker || 'Welcome to my'}</span>
+              <strong>{settings.hero_welcome_title || 'Portfolio'}</strong>
+              <em>{settings.hero_year || new Date().getFullYear()}</em>
+            </div>
+            <p className="hero-role">{settings.hero_role || 'Forward Deployed Engineer'}</p>
             <h2>{settings.hero_title}<br /><span>{settings.hero_subtitle}</span></h2>
-            <p>{profile.role}{profile.location ? ` · Based in ${profile.location}` : ''}</p>
-            <a className="text-link" href="#work">Explore selected work <span aria-hidden="true">↓</span></a>
+            <p className="hero-summary">{settings.hero_summary || 'I work inside product and platform teams, then design, deploy, and operate the systems that have to hold up in production.'}</p>
+            <ul className="hero-tags">
+              {(settings.hero_tags || 'Systems, Cloud delivery, Applied AI, Production operations')
+                .split(',')
+                .map((tag) => tag.trim())
+                .filter(Boolean)
+                .map((tag) => <li key={tag}>{tag}</li>)}
+            </ul>
+            <p className="hero-meta">{settings.hero_meta || (profile.location ? `Based in ${profile.location}` : settings.tagline)}</p>
+            <a className="text-link" href="#work">{settings.hero_cta_label || 'Explore selected work'} <span aria-hidden="true">↓</span></a>
           </section>
 
           <section className="content-section" id="about" data-reveal>
@@ -166,7 +267,31 @@ function PortfolioSite() {
           </section>
 
           <section className="content-section" id="experience" data-reveal>
-            <div className="section-heading"><span>03</span><h2>{settings.education_heading}</h2></div>
+            <div className="section-heading"><span>03</span><h2>{settings.experience_heading || 'Experience'}</h2></div>
+            {experience.length ? (
+              <div className="experience-list">
+                {experience.map((item, index) => {
+                  const highlights = splitExperienceHighlights(item.highlights)
+                  return (
+                    <article className="experience-item reveal-item" style={{ '--reveal-delay': `${Math.min(index, 6) * 70}ms` }} key={item.id}>
+                      <span className="experience-index">{String(index + 1).padStart(2, '0')}</span>
+                      <div>
+                        <h3>{item.title}</h3>
+                        {highlights.length > 0 && (
+                          <ul className="experience-highlights">
+                            {highlights.map((highlight) => <li key={highlight}>{highlight}</li>)}
+                          </ul>
+                        )}
+                      </div>
+                    </article>
+                  )
+                })}
+              </div>
+            ) : <p className="empty-copy">Experience details will be added soon.</p>}
+          </section>
+
+          <section className="content-section" id="education" data-reveal>
+            <div className="section-heading"><span>04</span><h2>{settings.education_heading}</h2></div>
             {education.length ? (
               <div className="education-list">
                 {education.map((item, index) => (
@@ -180,21 +305,27 @@ function PortfolioSite() {
           </section>
 
           <section className="content-section work-section" id="work" data-reveal>
-            <div className="section-heading"><span>04</span><h2>{settings.projects_heading}</h2></div>
+            <div className="section-heading"><span>05</span><h2>{settings.projects_heading}</h2></div>
             {projects.length ? (
               <div className="project-grid">
                 {projects.map((project, index) => (
-                  <article className="project-card reveal-item" style={{ '--reveal-delay': `${Math.min(index, 5) * 80}ms` }} key={project.id}>
-                    {project.image_url
-                      ? <img className="project-image" src={project.image_url} alt="" loading="lazy" />
-                      : <div className="project-image project-image-placeholder" aria-hidden="true">Portfolio</div>}
-                    <div className="project-meta"><span>{project.featured ? 'Featured project' : 'Project'}</span><span>{String(project.sort_order).padStart(2, '0')}</span></div>
-                    <h3>{project.title}</h3>
-                    <p className="project-description">{project.description}</p>
-                    {project.technologies?.length > 0 && (
-                      <ul className="technology-list">{project.technologies.map((technology) => <li key={technology}>{technology}</li>)}</ul>
-                    )}
-                    {project.project_url && <a className="project-link" href={project.project_url} target="_blank" rel="noreferrer">View project <span aria-hidden="true">↗</span></a>}
+                  <article className={`project-card reveal-item${index === 0 ? ' is-lead' : ''}${index === projects.length - 1 && projects.length > 1 && projects.length % 2 === 0 ? ' is-wide' : ''}${project.featured ? ' is-featured' : ''}`} style={{ '--reveal-delay': `${Math.min(index, 5) * 80}ms` }} key={project.id}>
+                    <div className="project-media">
+                      {project.image_url
+                        ? <img className="project-image" src={project.image_url} alt="" loading="lazy" />
+                        : <div className="project-image project-image-placeholder" aria-hidden="true">Portfolio</div>}
+                      <span className="project-index">{String(project.sort_order).padStart(2, '0')}</span>
+                      {project.featured && <span className="project-badge">Featured</span>}
+                    </div>
+                    <div className="project-body">
+                      <p className="project-kicker">{project.featured ? 'Featured project' : 'Project'}</p>
+                      <h3>{project.title}</h3>
+                      <p className="project-description">{project.description}</p>
+                      {project.technologies?.length > 0 && (
+                        <ul className="technology-list">{project.technologies.map((technology) => <li key={technology}>{technology}</li>)}</ul>
+                      )}
+                      {project.project_url && <a className="project-link" href={project.project_url} target="_blank" rel="noreferrer">View project <span aria-hidden="true">↗</span></a>}
+                    </div>
                   </article>
                 ))}
               </div>
@@ -202,7 +333,7 @@ function PortfolioSite() {
           </section>
 
           <section className="content-section inquiry-section" id="ask" data-reveal>
-            <div className="section-heading"><span>05</span><h2>Ask a question</h2></div>
+            <div className="section-heading"><span>06</span><h2>Ask a question</h2></div>
             <p className="section-copy">Have a question? Send a short message and I’ll reply to your email.</p>
             <div className="inquiry-panel">
               {sent ? (
@@ -245,6 +376,24 @@ function PortfolioSite() {
           </footer>
         </div>
       </div>
+      {photoPreview && createPortal(
+        <div
+          className={`profile-photo-preview${photoPreview.visible ? ' is-open' : ''}`}
+          style={{
+            top: photoPreview.top,
+            left: photoPreview.left,
+            width: photoPreview.size,
+            height: photoPreview.size,
+            '--from-x': `${photoPreview.originLeft - photoPreview.left}px`,
+            '--from-y': `${photoPreview.originTop - photoPreview.top}px`,
+            '--from-scale': photoPreview.originSize / photoPreview.size,
+          }}
+          aria-hidden="true"
+        >
+          <img src={photoPreview.src} alt="" />
+        </div>,
+        document.body,
+      )}
     </main>
   )
 }

@@ -1,0 +1,188 @@
+.app-loader {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  color: #d5e0f7;
+  text-align: center;
+}
+
+.app-loader-stage {
+  position: relative;
+  display: grid;
+  width: 168px;
+  height: 168px;
+  place-items: center;
+}
+
+.app-loader-grid,
+.app-loader-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.app-loader-grid {
+  background-image:
+    linear-gradient(rgba(126, 172, 255, .08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(126, 172, 255, .08) 1px, transparent 1px);
+  background-size: 18px 18px;
+  mask-image: radial-gradient(circle, #000 28%, transparent 72%);
+  animation: app-loader-grid 8s linear infinite;
+}
+
+.app-loader-glow {
+  background: radial-gradient(circle, rgba(74, 132, 255, .28), transparent 68%);
+  filter: blur(8px);
+  animation: app-loader-glow 2.8s ease-in-out infinite;
+}
+
+.app-loader-mark {
+  position: relative;
+  display: grid;
+  width: 92px;
+  height: 92px;
+  place-items: center;
+}
+
+.app-loader-ring {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(154, 178, 255, .18);
+  border-top-color: #9ab2ff;
+  border-right-color: rgba(154, 178, 255, .55);
+  border-radius: 50%;
+  animation: app-loader-spin 1.15s linear infinite;
+}
+
+.app-loader-ring.is-reverse {
+  inset: 10px;
+  border-top-color: rgba(154, 178, 255, .2);
+  border-right-color: #6f8dff;
+  border-bottom-color: #9ab2ff;
+  animation-duration: 1.7s;
+  animation-direction: reverse;
+}
+
+.app-loader-core {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  border: 1px solid rgba(142, 180, 255, .28);
+  border-radius: 16px;
+  color: #f4f7ff;
+  background:
+    linear-gradient(160deg, rgba(49, 88, 200, .55), rgba(16, 24, 40, .92));
+  box-shadow: 0 12px 28px rgba(20, 48, 120, .28), inset 0 1px 0 rgba(255, 255, 255, .12);
+  font: 800 22px/1 Manrope, sans-serif;
+  letter-spacing: -.06em;
+  animation: app-loader-core 2.4s ease-in-out infinite;
+}
+
+.app-loader-kicker {
+  margin: 2px 0 0;
+  color: #f2f6ff;
+  font: 800 15px/1 Manrope, sans-serif;
+  letter-spacing: .22em;
+}
+
+.app-loader-label {
+  margin: 0;
+  color: #9aabc4;
+  font-size: 13px;
+  letter-spacing: .02em;
+}
+
+.app-loader-track {
+  position: relative;
+  display: block;
+  width: 148px;
+  height: 3px;
+  overflow: hidden;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: rgba(154, 178, 255, .14);
+}
+
+.app-loader-track span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 42%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent, #9ab2ff, #d7e2ff);
+  animation: app-loader-bar 1.35s cubic-bezier(.22, 1, .36, 1) infinite;
+}
+
+.app-loader.is-compact {
+  gap: 8px;
+  padding: 28px 0;
+}
+
+.app-loader.is-compact .app-loader-stage {
+  width: 112px;
+  height: 112px;
+}
+
+.app-loader.is-compact .app-loader-mark {
+  width: 72px;
+  height: 72px;
+}
+
+.app-loader.is-compact .app-loader-core {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  font-size: 18px;
+}
+
+.app-loader.is-compact .app-loader-kicker {
+  font-size: 12px;
+}
+
+.app-loader.is-compact .app-loader-label {
+  font-size: 12px;
+}
+
+.app-loader.is-compact .app-loader-track {
+  width: 112px;
+}
+
+@keyframes app-loader-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes app-loader-grid {
+  from { background-position: 0 0; }
+  to { background-position: 18px 18px; }
+}
+
+@keyframes app-loader-glow {
+  0%, 100% { opacity: .55; transform: scale(.92); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+
+@keyframes app-loader-core {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+@keyframes app-loader-bar {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(250%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-loader-grid,
+  .app-loader-glow,
+  .app-loader-ring,
+  .app-loader-core,
+  .app-loader-track span {
+    animation: none !important;
+  }
+
+  .app-loader-track span {
+    width: 100%;
+    transform: none;
+    opacity: .7;
+  }
+}

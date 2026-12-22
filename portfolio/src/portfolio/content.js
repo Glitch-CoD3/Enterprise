@@ -60,6 +60,52 @@ export function groupSkillsByCategory(skills) {
 }
 
 
+export const fallbackExperience = [
+  {
+    id: 'fallback-devops',
+    title: 'DevOps & Cloud Engineering',
+    highlights: [
+      'Designed and implemented CI/CD pipelines for automated application building and deployment.',
+      'Deployed and managed containerized applications in cloud environments.',
+      'Used Docker for application containerization and environment consistency.',
+      'Configured NGINX as a reverse proxy and load balancer.',
+      'Explored scalable deployment strategies and application performance testing.',
+    ].join('\n'),
+    sort_order: 1,
+    visible: true,
+  },
+  {
+    id: 'fallback-backend',
+    title: 'Backend Engineering & System Design',
+    highlights: [
+      'Developed and tested RESTful APIs using modern backend technologies.',
+      'Used Postman for API testing, debugging, and request validation.',
+      'Implemented Redis caching concepts to improve application response times and reduce repeated database queries.',
+      'Explored scalable system architecture, performance optimization, and efficient request handling.',
+    ].join('\n'),
+    sort_order: 2,
+    visible: true,
+  },
+  {
+    id: 'fallback-ai',
+    title: 'AI & LLM Engineering',
+    highlights: [
+      'Developed AI-powered applications using Large Language Models (LLMs).',
+      'Built Retrieval-Augmented Generation (RAG) workflows for document-based question answering.',
+      'Exploring production-grade AI system architecture, retrieval optimization, and scalable LLM application development.',
+    ].join('\n'),
+    sort_order: 3,
+    visible: true,
+  },
+]
+
+export function splitExperienceHighlights(value) {
+  return String(value || '')
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^[-*•]\s+/, '').trim())
+    .filter(Boolean)
+}
+
 export function parseAboutContent(content) {
   const blocks = []
   let heading = ''

@@ -1,5 +1,6 @@
 import '../App.css'
 import './feed/Feed.css'
+import AppLoader from '../components/AppLoader.jsx'
 import { sitePath } from '../lib/sitePath.js'
 import FeedAuthPanel from './feed/components/FeedAuthPanel.jsx'
 import FeedHeader from './feed/components/FeedHeader.jsx'
@@ -27,12 +28,7 @@ export default function FeedPostPage({ postId }) {
           <span aria-hidden="true">←</span> Back to feed
         </a>
 
-        {feed.loading && (
-          <div className="flex items-center justify-center gap-2.5 py-[48px] text-xs text-[#a9b5ac]">
-            <span className="h-[17px] w-[17px] animate-spin rounded-full border-2 border-white/15 border-t-[#9ab2ff]" />
-            Loading post…
-          </div>
-        )}
+        {feed.loading && <AppLoader compact label="Loading post" />}
 
         {!feed.loading && feed.pageError && (
           <div className="rounded-[14px] border border-[#603c36] bg-[#2a1e1b] p-5 text-[12px] leading-[1.7] text-[#f0aaa1]" role="alert">

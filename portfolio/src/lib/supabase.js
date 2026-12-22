@@ -20,13 +20,18 @@ export function requireSupabase() {
   return supabase
 }
 
+function isMissingRelation(error) {
+  return /schema cache|does not exist|not find the table|could not find the table/i.test(error?.message || '')
+}
+
 export async function fetchPortfolio() {
   const client = requireSupabase()
-  const [profile, settings, skills, education, projects, socials] = await Promise.all([
+  const [profile, settings, skills, education, experience, projects, socials] = await Promise.all([
     client.from('portfolio_profile').select('*').eq('id', 1).single(),
     client.from('portfolio_site_settings').select('*').eq('id', 1).single(),
     client.from('portfolio_skills').select('*').order('sort_order'),
     client.from('portfolio_education').select('*').order('sort_order'),
+    client.from('portfolio_experience').select('*').order('sort_order'),
     client.from('portfolio_projects').select('*').order('sort_order'),
     client.from('portfolio_social_links').select('*').order('sort_order'),
   ])
@@ -36,11 +41,17 @@ export async function fetchPortfolio() {
     throw failedQuery.error
   }
 
+  const experienceMissing = Boolean(experience.error && isMissingRelation(experience.error))
+  if (experience.error && !experienceMissing) {
+    throw experience.error
+  }
+
   return {
     profile: profile.data,
     settings: settings.data,
     skills: skills.data,
     education: education.data,
+    experience: experienceMissing ? null : experience.data,
     projects: projects.data,
     socials: socials.data,
   }

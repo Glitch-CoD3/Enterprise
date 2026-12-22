@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { fetchPortfolio, fetchPortfolioViewCount, recordPortfolioView } from '../lib/supabase.js'
 
-const portfolioCacheKey = 'portfolio-content-v1'
+const portfolioCacheKey = 'portfolio-content-v2'
 
 function readCachedPortfolio() {
   try {
@@ -14,6 +14,7 @@ function readCachedPortfolio() {
       && cachedPortfolio.settings
       && Array.isArray(cachedPortfolio.skills)
       && Array.isArray(cachedPortfolio.education)
+      && (cachedPortfolio.experience === null || Array.isArray(cachedPortfolio.experience))
       && Array.isArray(cachedPortfolio.projects)
       && Array.isArray(cachedPortfolio.socials)
 

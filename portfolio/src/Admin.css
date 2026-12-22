@@ -116,7 +116,16 @@
 .admin-alert { margin: 0 0 15px; padding: 11px 13px; font-size: 10px; line-height: 1.6; overflow-wrap: anywhere; }
 .alert-error { border: 1px solid #74403a; background: #2a1c19; color: #f2a096; }
 .alert-success { border: 1px solid #58713d; background: #202819; color: #c5f467; }
-.admin-loading { min-height: 100vh; display: flex; align-items: center; justify-content: center; gap: 11px; background: #111310; color: #b4b8ae; font-size: 12px; }
+.admin-loading {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(ellipse at 50% 38%, rgba(49, 88, 200, .22), transparent 42%),
+    #111613;
+  color: #b4b8ae;
+}
 .admin-login-page { min-height: 100vh; position: relative; display: grid; place-items: center; padding: 24px; background: radial-gradient(ellipse at 50% 40%, #242b1d 0, #111310 58%); }
 .admin-back-link { position: absolute; top: 26px; left: 30px; color: #a0a59a; font-size: 10px; }
 .admin-back-link:hover { color: #c5f467; }

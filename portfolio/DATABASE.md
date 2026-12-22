@@ -7,8 +7,9 @@ The portfolio uses Supabase Postgres, Supabase Auth, and Supabase Storage. The m
 | Table | Contents | Public access |
 | --- | --- | --- |
 | `portfolio_profile` | Name, role, contact details, avatar, biography, availability, resume link (one row, `id = 1`) | Read |
-| `portfolio_site_settings` | Site title, tagline, and accent color (one row, `id = 1`) | Read |
+| `portfolio_site_settings` | Site title, tagline, hero copy, and accent color (one row, `id = 1`) | Read |
 | `portfolio_skills` | Skill name, category, icon URL, order, and visibility | Visible rows |
+| `portfolio_experience` | Experience title, highlight lines, order, and visibility | Visible rows |
 | `portfolio_education` | Dates, qualification, institution, description, order, and visibility | Visible rows |
 | `portfolio_projects` | Project copy, image, technology tags, link, featured state, order, and visibility | Visible rows |
 | `portfolio_social_links` | Social platform, label, URL, order, and visibility | Visible rows |
@@ -41,6 +42,8 @@ Visitors can ask a question without creating an account. Each conversation is ac
 The public “Let's talk” button opens WhatsApp using the phone number in **Admin → Profile**. Enter international format with a country code; Bangladesh numbers entered locally are normalized automatically. If the phone field is empty, the button falls back to email.
 
 Only a Supabase publishable key belongs in frontend configuration. Supabase Auth passwords and admin membership are managed in Supabase; do not add a service-role key to this app.
+
+Manage experience groups from **Admin → Experience**. Each entry has a title and one highlight per line. The section heading is edited in **Admin → Site appearance**.
 
 Manage the public technology gallery from **Admin → Skills & tools**. Add one item per technology, paste a direct public icon URL or a Shields.io badge URL/Markdown image, set its category and display order, and mark it visible. Shields.io badges display at full size; regular icon URLs display beside the technology name. The gallery uses the existing `portfolio_skills.icon_url` column; the latest migration updates its content without changing the table schema.
 
