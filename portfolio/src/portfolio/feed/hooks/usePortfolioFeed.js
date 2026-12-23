@@ -507,7 +507,6 @@ export default function usePortfolioFeed() {
   }
 
   async function deletePost(post) {
-    if (!window.confirm(`Delete "${post.title}" and its uploaded media? This cannot be undone.`)) return
     setFormError('')
     setNotice('')
     setBusy(true)

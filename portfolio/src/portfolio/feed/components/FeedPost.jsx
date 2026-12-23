@@ -44,9 +44,11 @@ export default function FeedPost({
   const [viewerIndex, setViewerIndex] = useState(null)
   const [viewerOpen, setViewerOpen] = useState(false)
   const [viewerClosing, setViewerClosing] = useState(false)
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [isRevealed, setIsRevealed] = useState(false)
   const articleRef = useRef(null)
   const commentsRef = useRef(null)
+  const deleteDialogRef = useRef(null)
   const imageUrls = post.media_type === 'image'
     ? (post.media_urls?.length ? post.media_urls : [post.media_url]).map(safeHttpUrl).filter(Boolean)
     : []
@@ -61,6 +63,22 @@ export default function FeedPost({
   function openComments(event) {
     event.stopPropagation()
     window.location.href = `${feedPostPath(post.id)}#comments`
+  }
+
+  function requestDelete(event) {
+    event.stopPropagation()
+    setConfirmingDelete(true)
+  }
+
+  function cancelDelete(event) {
+    event?.stopPropagation()
+    if (busy) return
+    setConfirmingDelete(false)
+  }
+
+  async function confirmDelete(event) {
+    event.stopPropagation()
+    await onDelete?.(post)
   }
 
   function openViewer(index) {
@@ -127,6 +145,23 @@ export default function FeedPost({
       window.removeEventListener('keydown', handleKeyDown)
     }
   }, [viewerOpen, viewerIndex, viewerClosing, imageUrls.length])
+
+  useEffect(() => {
+    if (!confirmingDelete) return undefined
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    deleteDialogRef.current?.querySelector('[data-delete-cancel]')?.focus()
+
+    function handleKeyDown(event) {
+      if (event.key === 'Escape' && !busy) setConfirmingDelete(false)
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [confirmingDelete, busy])
 
   function startEditing(event) {
     event.stopPropagation()
@@ -326,7 +361,7 @@ export default function FeedPost({
             <button className="rounded border border-[#34456f] bg-transparent px-2 py-[5px] text-[10px] text-[#9ab2ff] disabled:cursor-wait disabled:opacity-50" type="button" onClick={startEditing} disabled={busy}>Edit</button>
           )}
           {isAdmin && (
-            <button className="rounded border border-[#4c3531] bg-transparent px-2 py-[5px] text-[10px] text-[#e7a39a] disabled:cursor-wait disabled:opacity-50" type="button" onClick={() => onDelete(post)} disabled={busy}>Delete</button>
+            <button className="rounded border border-[#4c3531] bg-transparent px-2 py-[5px] text-[10px] text-[#e7a39a] disabled:cursor-wait disabled:opacity-50" type="button" onClick={requestDelete} disabled={busy}>Delete</button>
           )}
         </div>}
       </div>
@@ -377,6 +412,78 @@ export default function FeedPost({
             </button>
           )}
           {imageUrls.length > 1 && <span className="feed-lightbox-count">{viewerIndex + 1} / {imageUrls.length}</span>}
+        </div>,
+        document.body,
+      )}
+      {confirmingDelete && createPortal(
+        <div
+          className="feed-delete-dialog fixed inset-0 z-[10000] flex items-center justify-center p-4"
+          role="presentation"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <button
+            className="absolute inset-0 border-0 bg-[#060a08]/78 backdrop-blur-md"
+            type="button"
+            aria-label="Cancel delete"
+            onClick={cancelDelete}
+            disabled={busy}
+          />
+          <div
+            ref={deleteDialogRef}
+            className="feed-delete-card relative w-full max-w-[392px] overflow-hidden rounded-[22px] border border-[#3d322f] bg-[#171d19] shadow-[0_30px_80px_rgba(0,0,0,0.55)]"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={`delete-title-${post.id}`}
+            aria-describedby={`delete-copy-${post.id}`}
+          >
+            <div className="h-1 bg-[linear-gradient(90deg,#8d4a42,#e7a39a,#8d4a42)]" />
+            <div className="px-5 pb-5 pt-5">
+              <div className="mb-4 flex items-start justify-between gap-3">
+                <span className="grid h-11 w-11 place-items-center rounded-2xl border border-[#5a3a36] bg-[#2a1c1a] text-[#e7a39a]" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                    <path d="M5 7h14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                    <path d="M10 7V5.8A1.8 1.8 0 0 1 11.8 4h.4A1.8 1.8 0 0 1 14 5.8V7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                    <path d="M8 7l.7 12.1A1.8 1.8 0 0 0 10.5 21h3a1.8 1.8 0 0 0 1.8-1.9L16 7" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+                  </svg>
+                </span>
+                <button
+                  className="grid h-8 w-8 place-items-center rounded-full border border-[#344139] bg-transparent text-[16px] leading-none text-[#a9b5ac] transition-colors hover:border-[#9ab2ff] hover:text-white disabled:opacity-50"
+                  type="button"
+                  onClick={cancelDelete}
+                  disabled={busy}
+                  aria-label="Close delete confirmation"
+                >
+                  ×
+                </button>
+              </div>
+              <h2 className="m-0 font-[Manrope] text-[20px] font-bold tracking-[-.03em] text-[#edf2ed]" id={`delete-title-${post.id}`}>Delete this post?</h2>
+              <p className="mb-0 mt-2 text-[12px] leading-[1.7] text-[#a9b5ac]" id={`delete-copy-${post.id}`}>
+                This removes the post and its uploaded media. This cannot be undone.
+              </p>
+              <p className="mb-0 mt-3 break-words rounded-xl border border-[#2b3730] bg-[#111613] px-3 py-2.5 text-[12px] font-semibold leading-[1.5] text-[#edf2ed]">
+                {post.title}
+              </p>
+              <div className="mt-5 grid grid-cols-2 gap-2.5 max-[420px]:grid-cols-1">
+                <button
+                  className="min-h-[42px] rounded-xl border border-[#344139] bg-transparent text-[12px] font-semibold text-[#c0cbc1] transition-colors hover:border-[#9ab2ff] hover:text-white disabled:cursor-wait disabled:opacity-50"
+                  type="button"
+                  data-delete-cancel
+                  onClick={cancelDelete}
+                  disabled={busy}
+                >
+                  Cancel
+                </button>
+                <button
+                  className="min-h-[42px] rounded-xl border border-[#8d4a42] bg-[#8d4a42] text-[12px] font-bold text-white transition-[background-color,transform] duration-200 hover:-translate-y-px hover:bg-[#a3564d] disabled:cursor-wait disabled:opacity-60"
+                  type="button"
+                  onClick={confirmDelete}
+                  disabled={busy}
+                >
+                  {busy ? 'Deleting…' : 'Delete post'}
+                </button>
+              </div>
+            </div>
+          </div>
         </div>,
         document.body,
       )}
