@@ -180,16 +180,19 @@ export default function useFeedPostDetail(postId) {
 
   async function addComment(targetPostId, body) {
     if (!session) throw new Error('Sign in to comment.')
+    if (!body.trim() || body.trim().length > 400) throw new Error('Comments must be between 1 and 400 characters.')
     setCommentBusy(true)
     try {
-      const authorName = session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || 'Member'
-      const { data, error } = await requireSupabase().from('portfolio_feed_comments').insert({
-        post_id: targetPostId,
-        user_id: session.user.id,
-        author_name: authorName,
-        body: body.trim(),
-        is_admin_reply: isAdmin,
-      }).select(commentFields).single()
+      const client = requireSupabase()
+      const { data: commentId, error: createError } = await client.rpc('create_portfolio_feed_comment', {
+        p_post_id: targetPostId,
+        p_body: body,
+      })
+      if (createError) throw createError
+      const { data, error } = await client.from('portfolio_feed_comments')
+        .select(commentFields)
+        .eq('id', commentId)
+        .single()
       if (error) throw error
       setComments((previous) => [...previous, data])
     } finally {
@@ -199,17 +202,19 @@ export default function useFeedPostDetail(postId) {
 
   async function replyToComment(targetPostId, parentCommentId, body) {
     if (!session) throw new Error('Sign in to reply.')
+    if (!body.trim() || body.trim().length > 400) throw new Error('Replies must be between 1 and 400 characters.')
     setCommentBusy(true)
     try {
-      const authorName = session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || 'Member'
-      const { data, error } = await requireSupabase().from('portfolio_feed_comments').insert({
-        post_id: targetPostId,
-        user_id: session.user.id,
-        author_name: authorName,
-        body: body.trim(),
-        parent_comment_id: parentCommentId,
-        is_admin_reply: isAdmin,
-      }).select(commentFields).single()
+      const client = requireSupabase()
+      const { data: replyId, error: createError } = await client.rpc('reply_to_portfolio_feed_comment', {
+        p_comment_id: parentCommentId,
+        p_body: body,
+      })
+      if (createError) throw createError
+      const { data, error } = await client.from('portfolio_feed_comments')
+        .select(commentFields)
+        .eq('id', replyId)
+        .single()
       if (error) throw error
       setComments((previous) => [...previous, data])
     } finally {

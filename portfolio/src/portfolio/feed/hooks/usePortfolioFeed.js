@@ -246,6 +246,7 @@ export default function usePortfolioFeed() {
 
   async function addComment(postId, bodyText) {
     if (!session) throw new Error('Sign in to comment.')
+    if (!bodyText.trim() || bodyText.trim().length > 400) throw new Error('Comments must be between 1 and 400 characters.')
     setCommentBusy(true)
     try {
       const client = requireSupabase()
@@ -270,6 +271,7 @@ export default function usePortfolioFeed() {
 
   async function replyToComment(postId, commentId, bodyText) {
     if (!session) throw new Error('Sign in to reply.')
+    if (!bodyText.trim() || bodyText.trim().length > 400) throw new Error('Replies must be between 1 and 400 characters.')
     setCommentBusy(true)
     try {
       const client = requireSupabase()

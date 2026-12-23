@@ -3,7 +3,9 @@ import { createPortal } from 'react-dom'
 import { feedPostPath } from '../../../lib/sitePath.js'
 import { categoryLabels, getVideoEmbed, safeHttpUrl, formatDate } from '../feedUtils.js'
 import FeedAvatar from './FeedAvatar.jsx'
+import FeedCommentIcon from './FeedCommentIcon.jsx'
 import FeedComments from './FeedComments.jsx'
+import FeedImageCarousel from './FeedImageCarousel.jsx'
 
 const categoryStyles = {
   learning: 'bg-[#202a41] text-[#c3cee6]',
@@ -44,6 +46,7 @@ export default function FeedPost({
   const [viewerClosing, setViewerClosing] = useState(false)
   const [isRevealed, setIsRevealed] = useState(false)
   const articleRef = useRef(null)
+  const commentsRef = useRef(null)
   const imageUrls = post.media_type === 'image'
     ? (post.media_urls?.length ? post.media_urls : [post.media_url]).map(safeHttpUrl).filter(Boolean)
     : []
@@ -53,6 +56,11 @@ export default function FeedPost({
   function openDetail() {
     if (detail || editing) return
     window.location.href = feedPostPath(post.id)
+  }
+
+  function openComments(event) {
+    event.stopPropagation()
+    window.location.href = `${feedPostPath(post.id)}#comments`
   }
 
   function openViewer(index) {
@@ -98,6 +106,12 @@ export default function FeedPost({
   }, [detail, post.id])
 
   useEffect(() => {
+    if (!detail || window.location.hash !== '#comments') return
+    commentsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    commentsRef.current?.querySelector('textarea')?.focus()
+  }, [detail, post.id])
+
+  useEffect(() => {
     if (!viewerOpen || viewerIndex === null) return undefined
     function handleKeyDown(event) {
       if (event.key === 'Escape') closeViewer()
@@ -140,22 +154,7 @@ export default function FeedPost({
   }
 
   const imageGallery = (
-    <div className={`mt-[14px] grid gap-2 ${imageUrls.length === 1 ? 'grid-cols-1' : 'grid-cols-2 max-[430px]:grid-cols-1'}`}>
-      {imageUrls.map((url, index) => (
-        <button
-          className="min-w-0 cursor-zoom-in overflow-hidden rounded-[9px] text-left shadow-[0_8px_26px_rgba(0,0,0,0.32)] transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_38px_rgba(49,88,200,0.24)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#9ab2ff]"
-          key={url}
-          type="button"
-          onClick={(event) => {
-            event.stopPropagation()
-            openViewer(index)
-          }}
-          aria-label={`View image ${index + 1} of ${imageUrls.length}`}
-        >
-          <img className="max-h-[360px] min-h-0 w-full rounded-[9px] border border-[#344139] bg-[#111613] object-contain" src={url} alt={`${post.title} — image ${index + 1}`} loading="lazy" />
-        </button>
-      ))}
-    </div>
+    <FeedImageCarousel urls={imageUrls} title={post.title} />
   )
 
   const postBody = editing ? (
@@ -295,25 +294,40 @@ export default function FeedPost({
       {postBody}
 
       {detail && (
-        <FeedComments
-          postId={post.id}
-          comments={comments}
-          session={session}
-          isAdmin={isAdmin}
-          busy={commentBusy}
-          onAddComment={onAddComment}
-          onReply={onReply}
-          onDeleteComment={onDeleteComment}
-        />
+        <div ref={commentsRef} id="comments" className="min-w-0">
+          <FeedComments
+            postId={post.id}
+            comments={comments}
+            session={session}
+            isAdmin={isAdmin}
+            busy={commentBusy}
+            onAddComment={onAddComment}
+            onReply={onReply}
+            onDeleteComment={onDeleteComment}
+          />
+        </div>
       )}
 
-      <div className="mt-[13px] flex items-center justify-between gap-3 border-t border-[#2b3730] pt-[11px] text-[10px] text-[#859188]" onClick={(event) => event.stopPropagation()}>
+      <div className="mt-[13px] flex flex-wrap items-center justify-between gap-3 border-t border-[#2b3730] pt-[11px] text-[10px] text-[#859188]" onClick={(event) => event.stopPropagation()}>
         <span><i className="mr-1 not-italic text-[#9ab2ff]" aria-hidden="true">✳</i> {postFooter}</span>
-        {isAdmin && !editing && <div className="flex gap-2">
-          {onUpdate && (
+        {!editing && <div className="flex flex-wrap gap-2">
+          {!detail && (
+            <button
+              className="inline-flex items-center gap-1.5 rounded border border-[#34456f] bg-transparent px-2 py-[5px] text-[10px] text-[#9ab2ff] disabled:cursor-wait disabled:opacity-50"
+              type="button"
+              onClick={openComments}
+              aria-label={comments.length > 0 ? `Comment, ${comments.length}` : 'Comment'}
+            >
+              <FeedCommentIcon />
+              {comments.length > 0 ? `Comment (${comments.length})` : 'Comment'}
+            </button>
+          )}
+          {isAdmin && onUpdate && (
             <button className="rounded border border-[#34456f] bg-transparent px-2 py-[5px] text-[10px] text-[#9ab2ff] disabled:cursor-wait disabled:opacity-50" type="button" onClick={startEditing} disabled={busy}>Edit</button>
           )}
-          <button className="rounded border border-[#4c3531] bg-transparent px-2 py-[5px] text-[10px] text-[#e7a39a] disabled:cursor-wait disabled:opacity-50" type="button" onClick={() => onDelete(post)} disabled={busy}>Delete</button>
+          {isAdmin && (
+            <button className="rounded border border-[#4c3531] bg-transparent px-2 py-[5px] text-[10px] text-[#e7a39a] disabled:cursor-wait disabled:opacity-50" type="button" onClick={() => onDelete(post)} disabled={busy}>Delete</button>
+          )}
         </div>}
       </div>
       {viewerOpen && viewerIndex !== null && imageUrls[viewerIndex] && createPortal(
