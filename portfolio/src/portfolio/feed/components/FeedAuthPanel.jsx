@@ -16,7 +16,7 @@ export default function FeedAuthPanel({ busy, error, notice, onSignIn, onSignUp 
   }
 
   return (
-    <section className="mb-[30px] rounded-[14px] border border-[#2b3730] bg-[#171d19] p-[17px] shadow-lg shadow-black/10" aria-label="Comment account" data-feed-reveal>
+    <section className="mb-[30px] rounded-[14px] border border-[#2b3730] bg-[#171d19] p-[17px] shadow-lg shadow-black/10" aria-label="Comment account">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
           <strong className="text-sm">Join the conversation</strong>
